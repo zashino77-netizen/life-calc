@@ -1,5 +1,5 @@
 // ライフ電卓：電波がないときも開けるように、画面のファイルを手元に置いておく
-const CACHE = "lifecalc-2.4";
+const CACHE = "lifecalc-2.6";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
