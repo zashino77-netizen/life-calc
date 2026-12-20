@@ -85,6 +85,8 @@
   .actions button:disabled { opacity: .4; }
   .qrow input, .qrow select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #14161c; color: var(--text); min-width: 0; }
   #tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 12px 10px; }
+  @media (max-width: 360px) { #bar { gap: 5px; padding-left: 8px; padding-right: 8px; } #bar button { padding: 6px 6px; font-size: 12px; } #bar .code { letter-spacing: .05em; } }
+  #bar #btnRestart { color: #ffd88a; border-color: #5c4a22; }
   #bar .line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 700; }
   .ver { font-size: 12px; color: var(--sub); }
   #tools button { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 0; font-size: 15px; }
@@ -190,6 +192,7 @@
     <span id="codeWrap">部屋 <span class="code" id="codeText"></span></span>
     <span class="spacer"></span>
     <button id="btnLine" class="line">LINEで送る</button>
+    <button id="btnRestart" aria-label="ライフを初めに戻す">↺ <span id="restartLife">8000</span></button>
     <button id="btnMenu">メニュー</button>
   </div>
   <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span></div>
@@ -711,6 +714,7 @@
     tag.textContent = selected === "me" ? nameOf(me) : nameOf(op);
     tag.className = "target " + selected;
     $("numText").textContent = typed;
+    $("restartLife").textContent = state.start;
     renderLog();
   }
   // ---------- コイン・サイコロの動き ----------
@@ -1350,6 +1354,11 @@
     ask("2人ともライフを " + st + " に戻します。よいですか？", "戻す", function () {
       if (act({ type: "reset", start: st })) $("menuSheet").classList.add("hidden");
     });
+  });
+  $("btnRestart").addEventListener("click", function () {      // 画面からすぐ、初めのライフに戻す
+    if (!state) return;
+    var st = state.start;
+    ask("2人ともライフを " + st + " に戻して、新しい対戦にします。よいですか？", "戻す", function () { act({ type: "reset", start: st }); });
   });
   $("btnLeave").addEventListener("click", function () {
     ask("部屋を出ます。よいですか？", "出る", function () { $("menuSheet").classList.add("hidden"); leave(); });
