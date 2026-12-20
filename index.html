@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v1.9</title>
+<title>ライフ電卓（2人でつなぐ）v2.0</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -174,7 +174,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v1.9</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.0</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -695,11 +695,18 @@
     try { actx = new C(); masterG = actx.createGain(); masterG.gain.value = 0.8; masterG.connect(actx.destination); } catch (e) { actx = null; }
     return actx;
   }
+  function resumeAudio(c) {                         // 止まっていたら動かし、動いたら待っている音を鳴らす
+    if (c.state === "running") { flushPending(); return; }
+    try { var p = c.resume(); if (p && p.then) p.then(flushPending, function () {}); } catch (e) {}
+  }
   function unlockAudio() {                          // スマホは、画面を押したときでないと音を出せない
     if (!soundOn() && !Object.keys(custom).length) return;
     var c = ac(); if (!c) return;
-    if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
+    resumeAudio(c);
   }
+  document.addEventListener("visibilitychange", function () {     // LINE などから戻ったとき
+    if (document.visibilityState === "visible" && actx && soundOn()) resumeAudio(actx);
+  });
   document.addEventListener("pointerdown", unlockAudio, true);
   document.addEventListener("keydown", unlockAudio, true);
   function env(g, t, vol, a, d) {
@@ -742,9 +749,19 @@
   function ready() {
     if (!soundOn()) return null;
     var c = ac(); if (!c) return null;
-    if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
+    if (c.state !== "running") resumeAudio(c);
     return c;
   }
+  // 電卓が裏に回っている間や、スマホが音を止めている間に鳴らす音は、戻って画面に触れたときに鳴らす
+  // （つながった音は1分以内、ほかは3秒以内のものだけ）
+  var pendingSfx = null;
+  function canPlayNow() { return actx && actx.state === "running" && document.visibilityState === "visible"; }
+  function flushPending() {
+    if (!pendingSfx || !canPlayNow()) return;
+    var p = pendingSfx; pendingSfx = null;
+    if (Date.now() - p.at < (p.k === "connect" ? 60000 : 3000)) playNow(p.k);
+  }
+  window.__ac = function () { return actx; };       // 試験で、止まった状態を作るため
   function playCustom(k, buf) {
     var c = ac(); buf = buf || custom[k]; if (!c || !buf) return;
     if (customNow[k]) { try { customNow[k].stop(); } catch (e) {} }
@@ -767,6 +784,11 @@
   function sound(k) {                               // down・up・zero・connect・coin・dice
     var c = ready(); if (!c) return;
     note(k);
+    if (!canPlayNow()) { pendingSfx = { k: k, at: Date.now() }; return; }
+    playNow(k);
+  }
+  function playNow(k) {
+    var c = actx;
     try {
       if (custom[k]) playCustom(k);
       else if (builtin[k]) playCustom(k, builtin[k]);
