@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v1.4</title>
+<title>ライフ電卓（2人でつなぐ）v1.5</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -73,7 +73,16 @@
   #quick button { background: #2a2233; border: 1px solid #4a3a5c; border-radius: 12px; padding: 6px 2px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
   #quick .amt { font-size: 18px; font-weight: 700; color: #e3c7ff; }
   #quick .memo { font-size: 11px; color: var(--sub); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
-  .qrow { display: grid; grid-template-columns: 1fr 88px 92px; gap: 6px; margin-bottom: 6px; }
+  .qrow { display: grid; grid-template-columns: 1fr 76px 72px 36px; gap: 6px; margin-bottom: 6px; }
+  .qrow .qdel { background: #3a2026; border: 1px solid #6b2c36; color: #ffb3b3; border-radius: 8px; font-size: 18px; }
+  .srow { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 14px; }
+  .srow .sn small { display: block; color: var(--sub); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .srow button { padding: 8px 10px; border-radius: 8px; font-size: 13px; background: var(--line); color: var(--text); border: 1px solid #3a3f4b; }
+  .srow button:disabled { opacity: .4; }
+  #pickList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #2a2233; border: 1px solid #4a3a5c; text-align: left; }
+  .pick .pa { font-size: 17px; font-weight: 700; color: #e3c7ff; } .pick .pn { font-size: 12px; color: var(--sub); }
+  .actions button:disabled { opacity: .4; }
   .qrow input, .qrow select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #14161c; color: var(--text); min-width: 0; }
   #tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 12px 10px; }
   #bar .line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 700; }
@@ -94,6 +103,12 @@
   #quick { gap: clamp(5px, 1dvh, 8px); padding-top: clamp(4px, 1dvh, 8px); }
   #tools { gap: clamp(5px, 1dvh, 8px); }
   #entry .num { min-height: clamp(30px, 5.6dvh, 42px); font-size: clamp(20px, 4.2dvh, 28px); }
+  #quick.many button { min-height: clamp(28px, 5.4dvh, 48px); }
+  @media (max-height: 600px) {
+    #quick.many .amt { font-size: 15px; line-height: 1.1; } #quick.many .memo { font-size: 10px; line-height: 1.1; }
+    #quick.many { gap: 4px; padding-top: 4px; }
+    #pad button, #tools button { min-height: clamp(28px, 5.8dvh, 52px); }
+  }
   @media (max-height: 720px) {
     #lastEvent { min-height: 1.2em; margin: 2px 12px; font-size: 13px; }
     #bar { padding: 4px 12px; } #connLine { padding-bottom: 3px; }
@@ -144,7 +159,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v1.4</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v1.5</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -239,10 +254,20 @@
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px">
       <input type="checkbox" id="noAnim" style="width:22px;height:22px"> コイン・サイコロの動きを出さない（このスマホだけ）
     </label>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px">
+      <input type="checkbox" id="soundOn" style="width:22px;height:22px"> 効果音を出す（このスマホだけ）
+    </label>
+    <div class="field" style="margin-top:10px">
+      <label>自分の音を使う（スマホの中の音のファイルを選ぶ。1つ2MBまで。選んだ音はこのスマホの中だけに残ります）</label>
+      <div id="soundEdit"></div>
+      <input type="file" id="soundFile" accept="audio/*" class="hidden">
+    </div>
     <div class="field" style="margin-top:12px">
       <label>よく使うボタン（名前・種類・数）。名前は記録にも残ります</label>
       <div id="quickEdit"></div>
-      <div class="actions" style="margin-top:4px"><button id="btnQuickSave">ボタンを変える</button><button id="btnQuickDefault">初めに戻す</button></div>
+      <div class="actions" style="margin-top:4px"><button id="btnQuickAdd">＋ボタンを足す</button><button id="btnQuickPick">候補から選ぶ</button></div>
+      <div class="note" style="text-align:right">ボタンの数 <span id="quickCount"></span></div>
+      <div class="actions" style="margin-top:4px"><button id="btnQuickSave" class="ok">ボタンを変える</button><button id="btnQuickDefault">初めの4つに戻す</button></div>
     </div>
     <div class="actions">
       <button id="btnReset" class="ok">新しい対戦にする（2人とも戻す）</button>
@@ -260,6 +285,15 @@
   <div id="rollResult"></div>
   <div id="rollBy"></div>
   <div class="note" id="rollHint">押すとスキップ</div>
+</div>
+
+<div class="sheet hidden" id="pickSheet">
+  <div class="box">
+    <h2>候補から選ぶ</h2>
+    <p class="note" style="margin:0 0 8px">押すと、ボタンに足します（2011年ごろの環境でよく払うライフ）。数はあとから変えられます。</p>
+    <div id="pickList"></div>
+    <div class="actions"><button data-close="pickSheet">閉じる</button></div>
+  </div>
 </div>
 
 <div class="sheet hidden" id="askSheet">
@@ -443,8 +477,225 @@
   }
 
   // ---------- 画面 ----------
+  // ---------- 効果音（この電卓のために作った音。自分の音のファイルにも変えられる） ----------
+  var SOUND_KEY = "lifecalc1103_sound";
+  var SOUND_DB = "lifecalc1103_sounds", SOUND_MAX = 2 * 1024 * 1024;
+  var SCENES = [["down", "ライフが減る"], ["up", "ライフが増える"], ["zero", "ライフが0"],
+                ["coin", "コイン"], ["dice", "サイコロ"], ["connect", "つながった"]];
+  var actx = null, masterG = null, rollBus = null, noiseBuf = null;
+  var custom = {}, customName = {}, customNow = {};
+  var sfxLog = []; window.__sfx = sfxLog;            // 試験で、鳴らした音の名前を見るため
+  function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== "0"; } catch (e) { return true; } }
+  function ac() {
+    if (actx) return actx;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { actx = new C(); masterG = actx.createGain(); masterG.gain.value = 0.8; masterG.connect(actx.destination); } catch (e) { actx = null; }
+    return actx;
+  }
+  function unlockAudio() {                          // スマホは、画面を押したときでないと音を出せない
+    if (!soundOn() && !Object.keys(custom).length) return;
+    var c = ac(); if (!c) return;
+    if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
+  }
+  document.addEventListener("pointerdown", unlockAudio, true);
+  document.addEventListener("keydown", unlockAudio, true);
+  function env(g, t, vol, a, d) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  }
+  function tone(f, t, d, type, vol, f2, dest) {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    env(g, t, vol, 0.006, d); o.connect(g); g.connect(dest || masterG);
+    o.start(t); o.stop(t + d + 0.05);
+  }
+  function noise(t, d, vol, freq, q, dest) {
+    if (!noiseBuf) {
+      noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+      var a = noiseBuf.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    }
+    var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q || 1;
+    env(g, t, vol, 0.002, d); s.connect(f); f.connect(g); g.connect(dest || masterG);
+    s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05);
+  }
+  var SYN = {
+    down: function (t) { tone(190, t, 0.3, "triangle", 0.7, 70); noise(t, 0.12, 0.5, 260, 0.8); },
+    up: function (t) { tone(784, t, 0.13, "triangle", 0.35); tone(1175, t + 0.09, 0.26, "triangle", 0.35); },
+    zero: function (t) { tone(220, t, 0.8, "sawtooth", 0.16, 100); tone(233, t, 0.8, "sawtooth", 0.12, 104); tone(110, t, 0.8, "square", 0.08, 55); },
+    connect: function (t) { tone(988, t, 0.13, "sine", 0.3); tone(1319, t + 0.11, 0.28, "sine", 0.3); },
+    coin: function (t) { noise(t, 0.04, 0.25, 5200, 2); tone(2093, t, 0.8, "sine", 0.16); tone(3136, t + 0.012, 0.55, "sine", 0.1); tone(4186, t + 0.024, 0.35, "sine", 0.05); },
+    dice: function (t) { noise(t, 0.05, 0.6, 1100, 2); tone(300, t, 0.09, "triangle", 0.3, 190); noise(t + 0.1, 0.04, 0.3, 1500, 2); },
+    coinSpin: function (t, dur, dest) {             // チチチ…と回る音（だんだんゆっくり）
+      for (var x = 0, step = 0.035; x < dur - 0.1; x += step, step *= 1.07) noise(t + x, 0.018, 0.14, 6500, 3, dest);
+    },
+    diceRoll: function (t, dur, dest) {             // カラカラ…と転がる音
+      for (var x = 0.05, step = 0.06; x < dur - 0.15; x += step + Math.random() * 0.05, step *= 1.12) noise(t + x, 0.03, 0.4, 900 + Math.random() * 1200, 3, dest);
+    }
+  };
+  function note(name) { sfxLog.push(name); if (sfxLog.length > 40) sfxLog.shift(); }
+  function ready() {
+    if (!soundOn()) return null;
+    var c = ac(); if (!c) return null;
+    if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
+    return c;
+  }
+  function playCustom(k) {
+    var c = ac(); if (!c || !custom[k]) return;
+    if (customNow[k]) { try { customNow[k].stop(); } catch (e) {} }
+    var s = c.createBufferSource(); s.buffer = custom[k]; s.connect(masterG);
+    s.start(); customNow[k] = s;
+  }
+  function sound(k) {                               // down・up・zero・connect・coin・dice
+    var c = ready(); if (!c) return;
+    note(k);
+    try { if (custom[k]) playCustom(k); else SYN[k](c.currentTime + 0.01); } catch (e) {}
+  }
+  function stopRollSound() {
+    if (!rollBus) return;
+    var b = rollBus; rollBus = null;
+    try { b.gain.setValueAtTime(0, actx.currentTime); setTimeout(function () { b.disconnect(); }, 50); } catch (e) {}
+  }
+  function rollStartSound(r, dur) {                  // 投げた・振ったとき
+    stopRollSound();
+    var c = ready(); if (!c) return;
+    if (custom[r.kind]) { note(r.kind); try { playCustom(r.kind); } catch (e) {} return; }
+    if (!dur) return;
+    note(r.kind === "coin" ? "coinSpin" : "diceRoll");
+    try {
+      rollBus = c.createGain(); rollBus.connect(masterG);
+      SYN[r.kind === "coin" ? "coinSpin" : "diceRoll"](c.currentTime + 0.01, dur / 1000, rollBus);
+    } catch (e) {}
+  }
+  function rollLandSound(r) {                        // 止まったとき
+    stopRollSound();
+    if (custom[r.kind]) return;                     // 自分の音は、投げたときに1回だけ鳴らす
+    sound(r.kind);
+  }
+  function soundForLife(next) {                     // 描きなおしの前に、ライフの変わり方で1つだけ鳴らす
+    var kind = null;
+    ["p1", "p2"].forEach(function (k) {
+      var from = shownLife[k], to = next[k];
+      if (from === null || from === to) return;
+      if (to === 0) kind = "zero";
+      else if (to < from && kind !== "zero") kind = "down";
+      else if (to > from && !kind) kind = "up";
+    });
+    if (kind) sound(kind);
+  }
+
+  // 自分の音：IndexedDB（このスマホの中だけ）に入れる
+  function soundDb(cb) {
+    var rq;
+    try { if (!window.indexedDB) return cb(null); rq = indexedDB.open(SOUND_DB, 1); } catch (e) { return cb(null); }
+    rq.onupgradeneeded = function () { rq.result.createObjectStore("s"); };
+    rq.onsuccess = function () { cb(rq.result); };
+    rq.onerror = function () { cb(null); };
+  }
+  function soundDbPut(k, v, cb) {
+    soundDb(function (d) {
+      if (!d) return cb(false);
+      try {
+        var tx = d.transaction("s", "readwrite");
+        if (v === null) tx.objectStore("s").delete(k); else tx.objectStore("s").put(v, k);
+        tx.oncomplete = function () { cb(true); };
+        tx.onerror = tx.onabort = function () { cb(false); };
+      } catch (e) { cb(false); }
+    });
+  }
+  function decodeSound(data, ok, ng) {
+    var c = ac(); if (!c) return ng();
+    var done = false;
+    function good(b) { if (!done) { done = true; ok(b); } }
+    function bad() { if (!done) { done = true; ng(); } }
+    try {
+      var p = c.decodeAudioData(data.slice(0), good, bad);
+      if (p && p.then) p.then(good, bad);
+    } catch (e) { bad(); }
+  }
+  function loadCustomSounds() {
+    soundDb(function (d) {
+      if (!d) return;
+      try {
+        var st = d.transaction("s", "readonly").objectStore("s");
+        SCENES.forEach(function (sc) {
+          var rq = st.get(sc[0]);
+          rq.onsuccess = function () {
+            var v = rq.result;
+            if (!v || !v.data) return;
+            customName[sc[0]] = v.name || "自分の音";
+            decodeSound(v.data, function (b) { custom[sc[0]] = b; renderSoundEdit(); }, function () {});
+          };
+        });
+      } catch (e) {}
+    });
+  }
+  var soundScene = null;
+  function renderSoundEdit() {
+    var box = $("soundEdit"); if (!box) return;
+    box.innerHTML = "";
+    SCENES.forEach(function (sc) {
+      var k = sc[0], row = document.createElement("div"); row.className = "srow";
+      var n = document.createElement("span"); n.className = "sn"; n.textContent = sc[1];
+      var sm = document.createElement("small"); sm.textContent = custom[k] ? "自分の音：" + customName[k] : "この電卓の音";
+      n.appendChild(sm);
+      var bTry = document.createElement("button"); bTry.textContent = "鳴らす";
+      bTry.addEventListener("click", function () {
+        var c = ac(); if (c && c.state === "suspended") { try { c.resume(); } catch (e) {} }
+        if (custom[k]) { note(k); playCustom(k); return; }
+        if (!soundOn()) { toast("「効果音を出す」に印を付けると鳴ります"); return; }
+        if (k === "coin" || k === "dice") {
+          rollStartSound({ kind: k }, 900);
+          setTimeout(function () { rollLandSound({ kind: k }); }, 900);
+        } else sound(k);
+      });
+      var bPick = document.createElement("button"); bPick.textContent = "選ぶ";
+      bPick.addEventListener("click", function () { soundScene = k; $("soundFile").value = ""; $("soundFile").click(); });
+      var bDel = document.createElement("button"); bDel.textContent = "戻す"; bDel.disabled = !custom[k];
+      bDel.addEventListener("click", function () {
+        soundDbPut(k, null, function () {
+          delete custom[k]; delete customName[k]; renderSoundEdit(); toast("「" + sc[1] + "」をこの電卓の音に戻しました");
+        });
+      });
+      row.appendChild(n); row.appendChild(bTry); row.appendChild(bPick); row.appendChild(bDel);
+      box.appendChild(row);
+    });
+  }
+  $("soundFile").addEventListener("change", function () {
+    var f = this.files && this.files[0], k = soundScene;
+    if (!f || !k) return;
+    if (f.size > SOUND_MAX) { toast("音のファイルは 2MB までです（短く切ったものを選んでください）"); return; }
+    var label = SCENES.filter(function (s) { return s[0] === k; })[0][1];
+    var rd = new FileReader();
+    rd.onload = function () {
+      var data = rd.result;
+      decodeSound(data, function (b) {
+        soundDbPut(k, { name: f.name, data: data }, function (ok) {
+          if (!ok) { toast("このスマホに残せませんでした（プライベートモードでは残せないことがあります）"); }
+          custom[k] = b; customName[k] = f.name; renderSoundEdit();
+          var c = ac(); if (c && c.state === "suspended") { try { c.resume(); } catch (e) {} }
+          playCustom(k);
+          toast("「" + label + "」の音を変えました");
+        });
+      }, function () { toast("この音のファイルは使えません（mp3・m4a・wav などを選んでください）"); });
+    };
+    rd.onerror = function () { toast("ファイルを読めませんでした"); };
+    rd.readAsArrayBuffer(f);
+  });
+  $("soundOn").checked = soundOn();
+  $("soundOn").addEventListener("change", function () {
+    try { localStorage.setItem(SOUND_KEY, this.checked ? "1" : "0"); } catch (e) {}
+    if (this.checked) unlockAudio(); else stopRollSound();
+  });
+  renderSoundEdit();
+  loadCustomSounds();
+
   function render() {
     if (!state) return;
+    soundForLife(state.life);
     var me = myKey, op = otherKey(myKey);
     $("meName").textContent = nameOf(me) + (role !== "solo" ? "（自分）" : "");
     $("opName").textContent = nameOf(op) + (role !== "solo" ? "（相手）" : "");
@@ -488,6 +739,7 @@
     });
   }
   function showFinal(r) {                          // 止まった形と結果を出す
+    rollLandSound(r);
     if (r.kind === "coin") $("coin").style.transform = "rotateY(" + (r.value === "裏" ? 180 : 0) + "deg)";
     else drawDie(r.value);
     var res = $("rollResult");
@@ -515,6 +767,7 @@
     coin.classList.toggle("hidden", r.kind !== "coin"); die.classList.toggle("hidden", r.kind !== "dice");
     var quiet = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var dur = (quiet || noAnim()) ? 0 : 1500;
+    rollStartSound(r, dur);
     if (r.kind === "coin") {
       var end = 1800 + (r.value === "裏" ? 180 : 0);
       if (coin.getAnimations) coin.getAnimations().forEach(function (a) { a.cancel(); });
@@ -586,7 +839,10 @@
     }
     if (!state.log.length) { var e = document.createElement("li"); e.textContent = "まだありません"; ul.appendChild(e); }
   }
+  var connKind = "";
   function setConn(kind, text) {
+    if (kind === "on" && connKind !== "on") sound("connect");
+    connKind = kind || "";
     var d = $("dot"); d.className = "dot " + (kind || "");
     $("connText").textContent = text;
   }
@@ -852,21 +1108,50 @@
     return true;
   }
 
-  // ---------- よく使うボタン（このスマホの中にだけ残す） ----------
-  var QUICK_KEY = "lifecalc1103_quick";
+  // ---------- よく使うボタン（このスマホの中にだけ残す。最大8つ） ----------
+  var QUICK_KEY = "lifecalc1103_quick", QUICK_MAX = 8;
   var QUICK_DEFAULT = [{ kind: "minus", v: 1000, name: "" }, { kind: "minus", v: 2000, name: "" },
                        { kind: "minus", v: 500, name: "" }, { kind: "half", v: 0, name: "" }];
+  // 候補（2011年ごろの環境でよく払うライフ）。押すとボタンに足せる
+  var QUICK_CANDIDATES = [
+    { name: "七つ道具", kind: "minus", v: 1000, note: "盗賊の七つ道具" },
+    { name: "警告", kind: "minus", v: 2000, note: "神の警告" },
+    { name: "宣告", kind: "half", v: 0, note: "神の宣告" },
+    { name: "ゼピュロス", kind: "minus", v: 400, note: "BF－精鋭のゼピュロス（ダメージ）" },
+    { name: "我が身を盾に", kind: "minus", v: 1500, note: "我が身を盾に" },
+    { name: "スキルドレイン", kind: "minus", v: 1000, note: "スキルドレイン" },
+    { name: "王宮の弾圧", kind: "minus", v: 800, note: "王宮の弾圧" },
+    { name: "裁きの龍", kind: "minus", v: 1000, note: "裁きの龍" },
+    { name: "救援光", kind: "minus", v: 800, note: "救援光" },
+    { name: "簡易融合", kind: "minus", v: 1000, note: "簡易融合" },
+    { name: "メンタルマスター", kind: "minus", v: 800, note: "メンタルマスター" },
+    { name: "サイコ・ジャンパー", kind: "minus", v: 1000, note: "サイコ・ジャンパー" },
+    { name: "血の代償", kind: "minus", v: 500, note: "血の代償" },
+    { name: "カウントダウン", kind: "minus", v: 2000, note: "終焉のカウントダウン" },
+    { name: "非常食", kind: "plus", v: 1000, note: "非常食（1枚ごと）" }
+  ];
+  function cleanQuick(q) {
+    if (!Array.isArray(q)) return null;
+    var out = [];
+    q.slice(0, QUICK_MAX).forEach(function (x) {
+      if (!x || ["minus", "plus", "half"].indexOf(x.kind) < 0) return;
+      var v = Math.trunc(Number(x.v)) || 0;
+      if (x.kind !== "half" && !(v > 0 && v <= 999999)) return;
+      out.push({ kind: x.kind, v: x.kind === "half" ? 0 : v, name: String(x.name || "").slice(0, 16) });
+    });
+    return out;
+  }
   function loadQuick() {
-    try {
-      var q = JSON.parse(localStorage.getItem(QUICK_KEY) || "null");
-      if (Array.isArray(q) && q.length === 4) return q;
-    } catch (e) {}
+    try { var q = cleanQuick(JSON.parse(localStorage.getItem(QUICK_KEY) || "null")); if (q) return q; } catch (e) {}
     return JSON.parse(JSON.stringify(QUICK_DEFAULT));
   }
   var quick = loadQuick();
+  var draft = [];                                    // メニューで直している途中のボタン
   function quickLabel(q) { return q.kind === "half" ? "半分" : (q.kind === "plus" ? "＋" : "−") + q.v; }
   function renderQuick() {
     var box = $("quick"); box.innerHTML = "";
+    box.classList.toggle("hidden", quick.length === 0);
+    box.classList.toggle("many", quick.length > 4);       // 2段のとき、低い画面では詰める
     quick.forEach(function (q) {
       var b = document.createElement("button");
       var a = document.createElement("span"); a.className = "amt"; a.textContent = quickLabel(q);
@@ -880,37 +1165,70 @@
       box.appendChild(b);
     });
   }
+  function readDraft() {                             // 画面の入力を draft に写す
+    var rows = document.querySelectorAll("#quickEdit .qrow");
+    for (var i = 0; i < rows.length && i < draft.length; i++) {
+      draft[i].name = rows[i].querySelector(".qn").value.trim().slice(0, 16);
+      draft[i].kind = rows[i].querySelector(".qk").value;
+      draft[i].vText = rows[i].querySelector(".qv").value;
+    }
+  }
   function renderQuickEdit() {
     var box = $("quickEdit"); box.innerHTML = "";
-    quick.forEach(function (q, i) {
+    draft.forEach(function (q, i) {
       var row = document.createElement("div"); row.className = "qrow";
       row.innerHTML = '<input class="qn" maxlength="16" placeholder="名前（なくてもよい）">' +
         '<select class="qk"><option value="minus">ひく</option><option value="plus">たす</option><option value="half">半分</option></select>' +
-        '<input class="qv" inputmode="numeric" maxlength="6">';
+        '<input class="qv" inputmode="numeric" maxlength="6" placeholder="数">' +
+        '<button class="qdel" aria-label="このボタンを消す">×</button>';
       row.querySelector(".qn").value = q.name || "";
       row.querySelector(".qk").value = q.kind;
-      row.querySelector(".qv").value = q.kind === "half" ? "" : q.v;
+      row.querySelector(".qv").value = q.kind === "half" ? "" : (q.vText != null ? q.vText : (q.v || ""));
       row.querySelector(".qv").disabled = q.kind === "half";
       row.querySelector(".qk").addEventListener("change", function () { row.querySelector(".qv").disabled = this.value === "half"; });
+      row.querySelector(".qdel").addEventListener("click", function () { readDraft(); draft.splice(i, 1); renderQuickEdit(); });
       box.appendChild(row);
     });
+    $("quickCount").textContent = draft.length + " / " + QUICK_MAX;
+    $("btnQuickAdd").disabled = $("btnQuickPick").disabled = draft.length >= QUICK_MAX;
   }
+  function openQuickEdit() { draft = JSON.parse(JSON.stringify(quick)); renderQuickEdit(); }
+  function addDraft(q) {
+    readDraft();
+    if (draft.length >= QUICK_MAX) { toast("ボタンは " + QUICK_MAX + " つまでです"); return false; }
+    draft.push(q); renderQuickEdit(); return true;
+  }
+  $("btnQuickAdd").addEventListener("click", function () { addDraft({ kind: "minus", v: 0, vText: "", name: "" }); });
+  $("btnQuickPick").addEventListener("click", function () {
+    var list = $("pickList"); list.innerHTML = "";
+    QUICK_CANDIDATES.forEach(function (c) {
+      var b = document.createElement("button"); b.className = "pick";
+      var l = document.createElement("span"); l.className = "pa"; l.textContent = quickLabel(c);
+      var n = document.createElement("span"); n.className = "pn"; n.textContent = c.note;
+      b.appendChild(l); b.appendChild(n);
+      b.addEventListener("click", function () {
+        if (addDraft({ kind: c.kind, v: c.v, name: c.name })) { $("pickSheet").classList.add("hidden"); toast("「" + c.name + "」を足しました。「ボタンを変える」で決まります"); }
+      });
+      list.appendChild(b);
+    });
+    $("pickSheet").classList.remove("hidden");
+  });
   $("btnQuickSave").addEventListener("click", function () {
-    var rows = document.querySelectorAll("#quickEdit .qrow"), next = [];
-    for (var i = 0; i < rows.length; i++) {
-      var kind = rows[i].querySelector(".qk").value;
-      var v = Math.trunc(Number(toHalf(rows[i].querySelector(".qv").value).replace(/[^0-9]/g, "")));
-      if (kind !== "half" && !(v > 0)) { toast((i + 1) + "つ目のボタンの数を入れてください"); return; }
-      next.push({ kind: kind, v: kind === "half" ? 0 : v, name: rows[i].querySelector(".qn").value.trim().slice(0, 16) });
+    readDraft();
+    var next = [];
+    for (var i = 0; i < draft.length; i++) {
+      var d = draft[i];
+      var v = d.kind === "half" ? 0 : Math.trunc(Number(toHalf(d.vText != null ? d.vText : d.v).replace(/[^0-9]/g, "")));
+      if (d.kind !== "half" && !(v > 0 && v <= 999999)) { toast((i + 1) + "つ目のボタンの数を入れてください"); return; }
+      next.push({ kind: d.kind, v: v, name: d.name || "" });
     }
     quick = next;
     try { localStorage.setItem(QUICK_KEY, JSON.stringify(quick)); } catch (e) {}
-    renderQuick(); toast("ボタンを変えました");
+    renderQuick(); openQuickEdit(); toast("ボタンを変えました");
   });
   $("btnQuickDefault").addEventListener("click", function () {
-    quick = JSON.parse(JSON.stringify(QUICK_DEFAULT));
-    try { localStorage.removeItem(QUICK_KEY); } catch (e) {}
-    renderQuick(); renderQuickEdit(); toast("初めのボタンに戻しました");
+    draft = JSON.parse(JSON.stringify(QUICK_DEFAULT)); renderQuickEdit();
+    toast("初めの4つにしました。「ボタンを変える」で決まります");
   });
   renderQuick();
 
@@ -1003,7 +1321,7 @@
   $("btnMenu").addEventListener("click", function () {
     $("startLife").value = state ? state.start : 8000;
     $("menuName").value = state ? (state.names[myKey] || "") : "";
-    renderQuickEdit();
+    openQuickEdit(); renderSoundEdit(); $("soundOn").checked = soundOn();
     $("menuSheet").classList.remove("hidden");
   });
   $("btnName").addEventListener("click", function () {
