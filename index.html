@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v1.7</title>
+<title>ライフ電卓（2人でつなぐ）v1.8</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -79,6 +79,19 @@
   .srow .sn small { display: block; color: var(--sub); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
   .srow button { padding: 8px 10px; border-radius: 8px; font-size: 13px; background: var(--line); color: var(--text); border: 1px solid #3a3f4b; }
   .srow button:disabled { opacity: .4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chips:empty { display: none; }
+  .chip { padding: 6px 12px; border-radius: 999px; background: #232836; border: 1px solid #3a4152; color: var(--text); font-size: 14px; }
+  .chip.on { background: var(--me); border-color: var(--me); color: #fff; }
+  .wins { font-size: 13px; color: #ffd88a; font-weight: 700; }
+  .mrow { display: grid; grid-template-columns: 1fr 36px; gap: 6px; margin-bottom: 6px; }
+  .mrow input { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #14161c; color: var(--text); min-width: 0; }
+  .mrow .mdel { background: #3a2026; border: 1px solid #6b2c36; color: #ffb3b3; border-radius: 8px; font-size: 18px; }
+  #scoreBox table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  #scoreBox th, #scoreBox td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  #scoreBox th:first-child, #scoreBox td:first-child { text-align: left; }
+  #scoreBox .h2h { margin-top: 10px; font-size: 14px; }
+  #scoreBox .h2h div { padding: 4px 0; border-bottom: 1px solid var(--line); }
   #pickList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #2a2233; border: 1px solid #4a3a5c; text-align: left; }
   .pick .pa { font-size: 17px; font-weight: 700; color: #e3c7ff; } .pick .pn { font-size: 12px; color: var(--sub); }
@@ -161,7 +174,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v1.7</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v1.8</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -169,6 +182,7 @@
   <div class="field">
     <label for="myName">自分の名前（相手の画面に出ます。空でも大丈夫）</label>
     <input id="myName" maxlength="12" placeholder="例：プレイヤー1">
+    <div class="chips" data-for="myName"></div>
   </div>
 
   <button id="btnHost" class="big primary">部屋を作る</button>
@@ -198,7 +212,7 @@
   <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span></div>
 
   <div class="player op" id="opBox" data-side="op">
-    <div class="who"><span id="opName">相手</span><span>押して選ぶ</span></div>
+    <div class="who"><span><span id="opName">相手</span> <b class="wins" id="opWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="opLife">8000</div>
     <div class="last" id="opLast"></div>
   </div>
@@ -206,7 +220,7 @@
   <div id="lastEvent"></div>
 
   <div class="player me sel" id="meBox" data-side="me">
-    <div class="who"><span id="meName">自分</span><span>押して選ぶ</span></div>
+    <div class="who"><span><span id="meName">自分</span> <b class="wins" id="meWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="meLife">8000</div>
     <div class="last" id="meLast"></div>
   </div>
@@ -236,7 +250,9 @@
 <!-- ====== 記録 ====== -->
 <div class="sheet hidden" id="logSheet">
   <div class="box">
-    <h2>記録（新しい順）</h2>
+    <h2>成績</h2>
+    <div id="scoreBox"></div>
+    <h2 style="margin-top:16px">記録（新しい順）</h2>
     <ul id="logList"></ul>
     <div class="actions"><button data-close="logSheet">閉じる</button></div>
   </div>
@@ -249,6 +265,21 @@
     <div class="field">
       <label for="menuName">自分の名前</label>
       <div class="row"><input id="menuName" maxlength="12"><button id="btnName" class="big" style="flex:none;padding:10px 16px;font-size:15px">変える</button></div>
+      <div class="chips" data-for="menuName"></div>
+    </div>
+    <div class="field" id="opNameField">
+      <label for="menuOpName">相手の名前（ひとりで使うとき）</label>
+      <div class="row"><input id="menuOpName" maxlength="12"><button id="btnOpName" class="big" style="flex:none;padding:10px 16px;font-size:15px">変える</button></div>
+      <div class="chips" data-for="menuOpName"></div>
+    </div>
+    <div class="field">
+      <label>勝ちを記録する（ライフが 0 になったときは自動で記録します。サレンダー・デッキ切れなどのときはここで）</label>
+      <div class="actions" style="margin-top:4px"><button id="btnWinMe" class="ok">自分の勝ち</button><button id="btnWinOp">相手の勝ち</button></div>
+    </div>
+    <div class="field">
+      <label>メンバー（名前を選べるようにする。最大10人。このスマホと、部屋に入った相手のスマホに残ります）</label>
+      <div id="memberEdit"></div>
+      <div class="actions" style="margin-top:4px"><button id="btnMemberAdd">＋人を足す</button><button id="btnMemberSave" class="ok">メンバーを決める</button></div>
     </div>
     <div class="field">
       <label for="startLife">はじめのライフ</label>
@@ -274,6 +305,9 @@
     </div>
     <div class="actions">
       <button id="btnReset" class="ok">新しい対戦にする（2人とも戻す）</button>
+    </div>
+    <div class="actions">
+      <button id="btnScoreClear">このスマホの成績を消す</button>
     </div>
     <div class="actions">
       <button id="btnLeave">部屋を出て、はじめの画面へ</button>
@@ -355,7 +389,8 @@
 
   function newState(start) {
     return { start: start, life: { p1: start, p2: start }, names: { p1: "", p2: "" },
-             log: [], hist: [], last: { p1: "", p2: "" }, event: "", seq: 0 };
+             log: [], hist: [], last: { p1: "", p2: "" }, event: "", seq: 0,
+             results: [], removed: [], duelDone: false, members: [] };
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -383,8 +418,17 @@
 
   // ---------- 状態を変える（host と solo だけが行う） ----------
   function pushHist() {
-    state.hist.push({ life: { p1: state.life.p1, p2: state.life.p2 }, last: { p1: state.last.p1, p2: state.last.p2 } });
+    state.hist.push({ life: { p1: state.life.p1, p2: state.life.p2 }, last: { p1: state.last.p1, p2: state.last.p2 },
+                      res: state.results.length, done: state.duelDone });
     if (state.hist.length > MAX_HIST) state.hist.shift();
+  }
+  function addResult(wk, lk, note) {
+    var r = { id: Date.now() + "-" + rand(100000), t: Date.now(), w: nameOf(wk), l: nameOf(lk) };
+    state.results.push(r);
+    if (state.results.length > 200) state.results.shift();
+    state.duelDone = true;
+    state.event = r.w + " の勝ち" + (note || "");
+    addLog("★ " + state.event);
   }
   function addLog(text) {
     state.log.push({ t: now(), text: text });
@@ -409,7 +453,10 @@
         state.last[a.target] = fmtSigned(amt) + memo + "（" + before + "→" + after + "）";
         state.event = "";
         addLog(nameOf(a.target) + " " + fmtSigned(amt) + memo + "　" + before + "→" + after + "（" + who + "が入力）");
-        if (after === 0 && before > 0) { state.event = nameOf(a.target) + " のライフが 0 になりました"; addLog(state.event); }
+        if (after === 0 && before > 0) {
+          state.event = nameOf(a.target) + " のライフが 0 になりました"; addLog(state.event);
+          if (!state.duelDone) { var zeroMsg = state.event; addResult(otherKey(a.target), a.target, ""); state.event = zeroMsg + "。" + state.event; }
+        }
         break;
       }
       case "half": {
@@ -426,6 +473,11 @@
         var prev = state.hist.pop();
         if (!prev) return;
         state.life = prev.life; state.last = prev.last;
+        if (typeof prev.res === "number") {
+          while (state.results.length > prev.res) { var gone = state.results.pop(); state.removed.push(gone.id); addLog("（" + gone.w + " の勝ちの記録を取り消しました）"); }
+          if (state.removed.length > 100) state.removed = state.removed.slice(-100);
+          state.duelDone = !!prev.done;
+        }
         state.event = "1つ戻しました（" + who + "）";
         addLog(state.event + "　" + nameOf("p1") + " " + state.life.p1 + "／" + nameOf("p2") + " " + state.life.p2);
         break;
@@ -447,16 +499,27 @@
       case "reset": {
         var s = Math.trunc(Number(a.start));
         if (!isFinite(s) || s <= 0 || s > 999999) s = 8000;
-        var names = state.names;
-        var log = state.log;
-        state = newState(s); state.names = names; state.log = log;
+        var old = state;
+        state = newState(s); state.names = old.names; state.log = old.log;
+        state.results = old.results; state.removed = old.removed; state.members = old.members;
         state.event = "新しい対戦（はじめのライフ " + s + "、" + who + "が戻した）";
         addLog("――― " + state.event + " ―――");
         break;
       }
       case "name": {
         var nm = String(a.name || "").slice(0, 12);
-        state.names[by] = nm;
+        var nk = (role === "solo" && (a.target === "p1" || a.target === "p2")) ? a.target : by;
+        state.names[nk] = nm;
+        break;
+      }
+      case "win": {                                     // サレンダー・デッキ切れなど、ライフ 0 でない勝ち
+        if (a.target !== "p1" && a.target !== "p2") return;
+        pushHist();
+        addResult(a.target, otherKey(a.target), "（" + who + "が記録）");
+        break;
+      }
+      case "members": {
+        state.members = cleanMembers(a.members);
         break;
       }
       default: return;
@@ -480,6 +543,142 @@
   }
 
   // ---------- 画面 ----------
+
+  // ---------- 成績・メンバー（このスマホに残す） ----------
+  var MEMBERS_KEY = "lifecalc1103_members", RECORD_KEY = "lifecalc1103_record", CLEARED_KEY = "lifecalc1103_cleared";
+  var MEMBER_MAX = 10, RECORD_MAX = 1000;
+  function cleanMembers(a) {
+    if (!Array.isArray(a)) return [];
+    var out = [];
+    a.forEach(function (x) { var n = String(x == null ? "" : x).trim().slice(0, 12); if (n && out.indexOf(n) < 0 && out.length < MEMBER_MAX) out.push(n); });
+    return out;
+  }
+  function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+  function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function localMembers() { return cleanMembers(loadJSON(MEMBERS_KEY, [])); }
+  function loadRecord() { var r = loadJSON(RECORD_KEY, []); return Array.isArray(r) ? r.filter(function (x) { return x && x.id && x.w && x.l; }) : []; }
+  function fixState(st) {                           // 前の版で保存した状態にも、成績の欄を足す
+    if (!Array.isArray(st.results)) st.results = [];
+    st.results = st.results.filter(function (x) { return x && typeof x.id === "string" && typeof x.w === "string" && typeof x.l === "string"; });
+    if (!Array.isArray(st.removed)) st.removed = [];
+    st.duelDone = !!st.duelDone;
+    st.members = cleanMembers(st.members);
+    return st;
+  }
+  var lastMembersJson = null;
+  function syncRecord() {                           // 部屋の成績を、このスマホの成績に写す
+    if (!state) return;
+    var rec = loadRecord(), changed = false, cleared = Number(loadJSON(CLEARED_KEY, 0)) || 0;
+    var ids = {}; rec.forEach(function (r) { ids[r.id] = 1; });
+    state.results.forEach(function (r) {
+      if (!ids[r.id] && r.t > cleared) { rec.push({ id: r.id, t: r.t, w: r.w.slice(0, 12), l: r.l.slice(0, 12) }); ids[r.id] = 1; changed = true; }
+    });
+    if (state.removed.length) {
+      var n = rec.length;
+      rec = rec.filter(function (r) { return state.removed.indexOf(r.id) < 0; });
+      if (rec.length !== n) changed = true;
+    }
+    if (rec.length > RECORD_MAX) { rec = rec.slice(-RECORD_MAX); changed = true; }
+    if (changed) saveJSON(RECORD_KEY, rec);
+    var mj = JSON.stringify(state.members);         // 部屋のメンバーを、このスマホにも残す
+    if (state.members.length && mj !== lastMembersJson) saveJSON(MEMBERS_KEY, state.members);
+    lastMembersJson = mj;
+    return rec;
+  }
+  function h2h(rec, a, b) {                         // a と b の対戦で、a が何回勝ったか
+    var n = 0; rec.forEach(function (r) { if (r.w === a && r.l === b) n++; }); return n;
+  }
+  function renderWins(rec) {
+    var me = nameOf(myKey), op = nameOf(otherKey(myKey));
+    var any = rec.some(function (r) { return (r.w === me && r.l === op) || (r.w === op && r.l === me); });
+    $("meWins").textContent = any ? h2h(rec, me, op) + "勝" : "";
+    $("opWins").textContent = any ? h2h(rec, op, me) + "勝" : "";
+  }
+  function renderScore() {
+    var rec = loadRecord(), box = $("scoreBox"); box.innerHTML = "";
+    if (!rec.length) { box.innerHTML = '<p class="note">まだありません。ライフが 0 になるか、「メニュー」の「自分の勝ち／相手の勝ち」で記録されます。</p>'; return; }
+    var names = [], tot = {};
+    (state ? state.members : []).concat(localMembers()).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    rec.forEach(function (r) {
+      [r.w, r.l].forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); if (!tot[n]) tot[n] = { w: 0, l: 0 }; });
+      tot[r.w].w++; tot[r.l].l++;
+    });
+    names = names.filter(function (n) { return tot[n]; });
+    names.sort(function (a, b) { return (tot[b].w - tot[b].l) - (tot[a].w - tot[a].l) || tot[b].w - tot[a].w; });
+    var t = document.createElement("table");
+    t.innerHTML = "<tr><th>名前</th><th>勝ち</th><th>負け</th><th>勝率</th></tr>";
+    names.forEach(function (n) {
+      var tr = document.createElement("tr"), x = tot[n];
+      [n, x.w, x.l, Math.round(100 * x.w / (x.w + x.l)) + "%"].forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+      t.appendChild(tr);
+    });
+    box.appendChild(t);
+    var pairs = {}, d = document.createElement("div"); d.className = "h2h";
+    rec.forEach(function (r) { var k = [r.w, r.l].sort().join("\u0000"); pairs[k] = 1; });
+    var head = document.createElement("div"); head.className = "note"; head.textContent = "対戦ごと"; d.appendChild(head);
+    Object.keys(pairs).forEach(function (k) {
+      var ab = k.split("\u0000"), row = document.createElement("div");
+      row.textContent = ab[0] + "　" + h2h(rec, ab[0], ab[1]) + " − " + h2h(rec, ab[1], ab[0]) + "　" + ab[1];
+      d.appendChild(row);
+    });
+    box.appendChild(d);
+  }
+  function renderChips() {
+    var mem = state && state.members.length ? state.members : localMembers();
+    document.querySelectorAll(".chips").forEach(function (box) {
+      var input = $(box.dataset.for); box.innerHTML = "";
+      mem.forEach(function (n) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "chip" + (input.value.trim() === n ? " on" : ""); b.textContent = n;
+        b.addEventListener("click", function () { input.value = n; renderChips(); });
+        box.appendChild(b);
+      });
+    });
+  }
+  ["myName", "menuName", "menuOpName"].forEach(function (id) { $(id).addEventListener("input", renderChips); });
+  var memberDraft = [];
+  function renderMemberEdit() {
+    var box = $("memberEdit"); box.innerHTML = "";
+    memberDraft.forEach(function (n, i) {
+      var row = document.createElement("div"); row.className = "mrow";
+      var inp = document.createElement("input"); inp.maxLength = 12; inp.value = n; inp.placeholder = "名前";
+      inp.addEventListener("input", function () { memberDraft[i] = inp.value; });
+      var del = document.createElement("button"); del.className = "mdel"; del.textContent = "×"; del.setAttribute("aria-label", "この人を消す");
+      del.addEventListener("click", function () { memberDraft.splice(i, 1); renderMemberEdit(); });
+      row.appendChild(inp); row.appendChild(del); box.appendChild(row);
+    });
+    $("btnMemberAdd").disabled = memberDraft.length >= MEMBER_MAX;
+  }
+  function openMemberEdit() { memberDraft = (state && state.members.length ? state.members : localMembers()).slice(); renderMemberEdit(); }
+  $("btnMemberAdd").addEventListener("click", function () {
+    if (memberDraft.length >= MEMBER_MAX) return;
+    memberDraft.push(""); renderMemberEdit();
+    var ins = document.querySelectorAll("#memberEdit input"); if (ins.length) ins[ins.length - 1].focus();
+  });
+  $("btnMemberSave").addEventListener("click", function () {
+    var m = cleanMembers(memberDraft);
+    saveJSON(MEMBERS_KEY, m);
+    if (!state || act({ type: "members", members: m })) { openMemberEdit(); renderChips(); toast("メンバーを決めました（" + m.length + "人）"); }
+  });
+  function askWin(side) {
+    if (!state) return;
+    var k = sideToKey(side), nm = nameOf(k);
+    var msg = nm + " の勝ちを記録します。よいですか？" + (state.duelDone ? "（この対戦はもう勝敗を記録しています）" : "");
+    ask(msg, "記録する", function () { if (act({ type: "win", target: k })) $("menuSheet").classList.add("hidden"); });
+  }
+  $("btnWinMe").addEventListener("click", function () { askWin("me"); });
+  $("btnWinOp").addEventListener("click", function () { askWin("op"); });
+  $("btnScoreClear").addEventListener("click", function () {
+    ask("このスマホに残っている成績をすべて消します（相手のスマホの成績は消えません）。よいですか？", "消す", function () {
+      saveJSON(RECORD_KEY, []); saveJSON(CLEARED_KEY, Date.now()); if (state) render(); toast("成績を消しました");
+    });
+  });
+  $("btnOpName").addEventListener("click", function () {
+    var n = $("menuOpName").value.trim().slice(0, 12);
+    act({ type: "name", target: "p2", name: n });
+    $("menuSheet").classList.add("hidden");
+  });
+  renderChips();
+
   // ---------- 効果音（この電卓のために作った音。自分の音のファイルにも変えられる） ----------
   var SOUND_KEY = "lifecalc1103_sound";
   var SOUND_DB = "lifecalc1103_sounds", SOUND_MAX = 2 * 1024 * 1024;
@@ -731,6 +930,7 @@
     tag.textContent = selected === "me" ? nameOf(me) : nameOf(op);
     tag.className = "target " + selected;
     $("numText").textContent = typed;
+    renderWins(syncRecord());
     $("restartLife").textContent = state.start;
     renderLog();
   }
@@ -926,8 +1126,9 @@
   function startSolo(saved) {
     gen++; clearTimers();
     role = "solo"; myKey = "p1"; code = "";
-    state = saved && saved.state ? saved.state : newState(8000);
+    state = fixState(saved && saved.state ? saved.state : newState(8000));
     if (!saved) { var n = myName(); if (n) state.names.p1 = n; }
+    if (!state.members.length) state.members = localMembers();
     save(); showGame();
   }
 
@@ -963,8 +1164,9 @@
     if (typeof Peer === "undefined") { toast("通信の部品が読めませんでした"); return; }
     gen++; clearTimers();
     role = "host"; myKey = "p1"; conn = null; guestDev = "";
-    state = saved && saved.state ? saved.state : newState(8000);
+    state = fixState(saved && saved.state ? saved.state : newState(8000));
     var n = myName(); if (n) state.names.p1 = n;
+    if (!state.members.length) state.members = localMembers();
     code = saved && saved.code ? saved.code : ("000" + rand(10000)).slice(-4);
     token = saved && saved.token ? saved.token : randomToken();   // 合言葉。開き直しても同じ番号を取り戻すため
     showGame(); startHeartbeat();
@@ -1121,6 +1323,7 @@
   // 部屋から届いた中身を確かめる（こわれたデータで画面が止まらないように）
   function validState(st) {
     if (!st.life || !isFinite(st.life.p1) || !isFinite(st.life.p2) || !st.names || !st.last || !Array.isArray(st.log)) return false;
+    fixState(st);
     if (st.roll) {
       var ok = (st.roll.kind === "coin" && (st.roll.value === "表" || st.roll.value === "裏")) ||
                (st.roll.kind === "dice" && [1, 2, 3, 4, 5, 6].indexOf(st.roll.value) >= 0);
@@ -1338,11 +1541,15 @@
   $("btnUndo").addEventListener("click", function () { act({ type: "undo" }); });
   $("btnCoin").addEventListener("click", function () { act({ type: "coin" }); });
   $("btnDice").addEventListener("click", function () { act({ type: "dice" }); });
-  $("btnLog").addEventListener("click", function () { renderLog(); $("logSheet").classList.remove("hidden"); });
+  $("btnLog").addEventListener("click", function () { renderLog(); renderScore(); $("logSheet").classList.remove("hidden"); });
   $("btnMenu").addEventListener("click", function () {
     $("startLife").value = state ? state.start : 8000;
     $("menuName").value = state ? (state.names[myKey] || "") : "";
     openQuickEdit(); renderSoundEdit(); $("soundOn").checked = soundOn();
+    $("opNameField").classList.toggle("hidden", role !== "solo");
+    $("menuOpName").value = state ? (state.names.p2 || "") : "";
+    $("btnWinMe").textContent = nameOf(myKey) + "の勝ち"; $("btnWinOp").textContent = nameOf(otherKey(myKey)) + "の勝ち";
+    openMemberEdit(); renderChips();
     $("menuSheet").classList.remove("hidden");
   });
   $("btnName").addEventListener("click", function () {
