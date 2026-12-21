@@ -13,6 +13,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;   // 取り次ぎのサービスなど、外へのやりとりには触らない
+  if (new URL(req.url).pathname.slice(new URL(self.registration.scope).pathname.length).includes("/")) return;   // tournament/ など別フォルダのページには触らない
   if (req.mode === "navigate") {
     // 画面そのもの：新しい版があれば取りに行き、電波がなければ手元のものを出す
     // 置き場所はページを10分ほど覚えさせる決まりなので、毎回「新しい版はあるか」を確かめに行く（no-cache）
