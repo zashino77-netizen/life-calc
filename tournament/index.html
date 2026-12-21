@@ -63,7 +63,7 @@ textarea{min-height:190px;resize:vertical}
     <label for="ttl">大会名</label>
     <input id="ttl" type="text" value="KCカップ">
     <label for="day">開催日（空欄なら表示しない）</label>
-    <input id="day" type="date" value="2026-12-26">
+    <input id="day" type="date" value="2026-12-28">
     <label for="names">参加者（1行に1人、2〜16人）</label>
     <textarea id="names">あやと
 おばやし
@@ -491,12 +491,12 @@ const W = 1754, H = 1240;
 const cv = $('cv'), cx = cv.getContext('2d');
 const JP = '"Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Orbitron","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-const KEY = 'kc-tournament-v2';
+const KEY = 'kc-tournament-v3';
 
-let st = {title:'KCカップ', day:'2026-12-26', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき\nいけと', seeds:[], order:null};
+let st = {title:'KCカップ', day:'2026-12-28', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき\nいけと', seeds:[], order:null};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.names) st = Object.assign(st, s); } catch (e) {}
 const hd = window.claude?.hot?.data; if (hd && hd.names) st = Object.assign(st, hd);
-if (!st.day) st.day = '2026-12-26';
+if (!st.day) st.day = '2026-12-28';
 window.claude?.hot?.snapshot?.(() => st);
 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
