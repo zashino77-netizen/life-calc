@@ -529,12 +529,18 @@ function tree(n) {
   kids.forEach((k, i) => { if (k.leaf) k.seed = !kids[1 - i].leaf; });
   return {kids, col: 1 + Math.max(kids[0].col, kids[1].col)};
 }
+function pairs(m) {
+  if (m === 1) return {kids: [{leaf: true, col: 0}, {leaf: true, col: 0}], col: 1};
+  const l = Math.ceil(m / 2), kids = [pairs(l), pairs(m - l)];
+  return {kids, col: 1 + Math.max(kids[0].col, kids[1].col)};
+}
+const build = n => n % 2 === 0 ? pairs(n / 2) : tree(n);
 function leaves(t, out = []) { if (t.leaf) out.push(t); else t.kids.forEach(k => leaves(k, out)); return out; }
 function nodes(t, out = []) { if (!t.leaf) { t.kids.forEach(k => nodes(k, out)); out.push(t); } return out; }
 
 function seedSlots(n) {
   if (n < 2) return [];
-  return leaves(tree(n)).map((l, i) => l.seed ? i : -1).filter(i => i >= 0);
+  return leaves(build(n)).map((l, i) => l.seed ? i : -1).filter(i => i >= 0);
 }
 
 function draw() {
@@ -734,7 +740,7 @@ function render(order) {
   cx.restore();
 
   if (n < 2) return;
-  const t = tree(n), lv = leaves(t), mx = t.col, ns = nodes(t);
+  const t = build(n), lv = leaves(t), mx = t.col, ns = nodes(t);
   const top = 360, bot = n > 8 ? 1180 : 1010, slot = (bot - top) / n;
   const ph = Math.min(84, slot * 0.72), pw = n > 8 ? 300 : 340, px = 110;
   const champX = 1330, lineEnd = 1170;
