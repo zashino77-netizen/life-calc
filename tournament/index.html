@@ -576,6 +576,8 @@ function renderTiers() {
 
 function renderDecks(ps) {
   const box = $('players'); box.textContent = '';
+  const owner = {};
+  ps.forEach(p => (st.decks[p] || []).slice(0, PICKS).forEach((n, k) => { if (n && !(n in owner)) owner[n] = p + '\u0000' + k; }));
   ps.forEach((p, pi) => {
     const sel = (st.decks[p] || []).slice(0, PICKS);
     const card = document.createElement('div'); card.className = 'pl';
@@ -596,13 +598,16 @@ function renderDecks(ps) {
       const o0 = document.createElement('option'); o0.value = ''; o0.textContent = `デッキ${k + 1}を選ぶ`; s.append(o0);
       DECKS.forEach(([pt, ns]) => {
         const g = document.createElement('optgroup'); g.label = `${pt}点`;
-        ns.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `${n}（${pt}点）`; g.append(o); });
-        s.append(g);
+        ns.forEach(n => {
+          if (n in owner && owner[n] !== p + '\u0000' + k) return;
+          const o = document.createElement('option'); o.value = n; o.textContent = `${n}（${pt}点）`; g.append(o);
+        });
+        if (g.children.length) s.append(g);
       });
       s.value = sel[k] || '';
       s.addEventListener('change', () => {
         const cur = (st.decks[p] || []).slice(0, PICKS); while (cur.length < PICKS) cur.push('');
-        cur[k] = s.value; st.decks[p] = cur; save(); update();
+        cur[k] = s.value; st.decks[p] = cur; save(); renderDecks(list());
       });
       card.append(s);
     }
