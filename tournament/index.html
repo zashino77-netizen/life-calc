@@ -80,6 +80,26 @@ textarea{min-height:190px;resize:vertical}
     <ol id="order"></ol>
   </section>
 </div>
+<style>
+.deck{margin-top:16px}
+.deck h2{font-size:18px;margin:0 0 4px}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:12px 0 16px}
+.tier{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#071230}
+.tier b{display:block;font-size:15px;color:var(--acc);margin-bottom:6px}
+.tier span{display:inline-block;font-size:14px;background:#10265a;border-radius:999px;padding:3px 10px;margin:0 4px 6px 0}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.pl{border:1px solid var(--line);border-radius:10px;padding:12px;background:#071230}
+.pl h3{font-size:16px;margin:0 0 8px}
+.pl select{width:100%;min-height:44px;margin:0 0 8px;background:#0d1a3a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.sum{font-weight:900;margin:2px 0 0}
+.ok{color:#7dffb0}.ng{color:#ff8f8f}.wait{color:var(--sub)}
+</style>
+<section class="box deck">
+  <h2>デッキポイント</h2>
+  <p class="note" style="margin:0">1人3つ用意して、合計5点以内。</p>
+  <div class="tiers" id="tiers"></div>
+  <div class="players" id="players"></div>
+</section>
 <canvas id="cv" width="1754" height="1240" hidden></canvas>
 </main>
 
@@ -493,7 +513,7 @@ const JP = '"Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Orbitron","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 const KEY = 'kc-tournament-v3';
 
-let st = {title:'KCカップ', day:'2026-12-28', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき\nいけと', seeds:[], order:null};
+let st = {title:'KCカップ', day:'2026-12-28', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき\nいけと', seeds:[], order:null, decks:{}};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.names) st = Object.assign(st, s); } catch (e) {}
 const hd = window.claude?.hot?.data; if (hd && hd.names) st = Object.assign(st, hd);
 if (!st.day) st.day = '2026-12-28';
@@ -525,7 +545,64 @@ function draw() {
   if (!order) { st.order = arrange(ps, slots, fixed); }
   render(st.order);
   renderSide(ps, slots, fixed);
+  renderDecks(ps);
   save();
+}
+
+const DECKS = [
+  [3, ['HERO', 'カラクリ', 'ドラグニティ', '代行天使', '暗黒界', 'ガジェット', 'デブリジャンド', 'ジャンクドッペル']],
+  [2, ['コアキメイル', 'ライトロード', '墓守', 'ブラックフェザー', '剣闘獣', 'カエル帝']],
+  [1, ['終世', 'エグゾディア', 'チェーンバーン', 'カウントダウン', 'X-セイバー', '苦痛ワンフー']],
+  [0, ['オジャマ', 'うんちHERO', 'ベンケイワンキル', 'ジェムナイト']]
+];
+const LIMIT = 5, PICKS = 3;
+const PT = {}; DECKS.forEach(([p, ns]) => ns.forEach(n => PT[n] = p));
+
+function renderTiers() {
+  const box = $('tiers'); box.textContent = '';
+  DECKS.forEach(([p, ns]) => {
+    const d = document.createElement('div'); d.className = 'tier';
+    const b = document.createElement('b'); b.textContent = `${p}点`; d.append(b);
+    ns.forEach(n => { const s = document.createElement('span'); s.textContent = n; d.append(s); });
+    box.append(d);
+  });
+}
+
+function renderDecks(ps) {
+  const box = $('players'); box.textContent = '';
+  ps.forEach((p, pi) => {
+    const sel = (st.decks[p] || []).slice(0, PICKS);
+    const card = document.createElement('div'); card.className = 'pl';
+    const h = document.createElement('h3'); h.textContent = p; card.append(h);
+    const sum = document.createElement('p'); sum.className = 'sum';
+    const update = () => {
+      const v = (st.decks[p] || []).filter(Boolean);
+      const tot = v.reduce((a, n) => a + (PT[n] ?? 0), 0);
+      const dup = new Set(v).size !== v.length;
+      let cls = 'ok', t = `合計 ${tot} / ${LIMIT}点　OK` + (tot < LIMIT && v.length === PICKS ? `（${LIMIT - tot}点あまり）` : '');
+      if (dup) { cls = 'ng'; t = `合計 ${tot}点　同じデッキが2つあります`; }
+      else if (tot > LIMIT) { cls = 'ng'; t = `合計 ${tot} / ${LIMIT}点　${tot - LIMIT}点オーバー`; }
+      else if (v.length < PICKS) { cls = 'wait'; t = `合計 ${tot} / ${LIMIT}点　あと${PICKS - v.length}つ選んでください`; }
+      sum.className = 'sum ' + cls; sum.textContent = t;
+    };
+    for (let k = 0; k < PICKS; k++) {
+      const s = document.createElement('select'); s.id = `dk${pi}_${k}`; s.setAttribute('aria-label', `${p}のデッキ${k + 1}`);
+      const o0 = document.createElement('option'); o0.value = ''; o0.textContent = `デッキ${k + 1}を選ぶ`; s.append(o0);
+      DECKS.forEach(([pt, ns]) => {
+        const g = document.createElement('optgroup'); g.label = `${pt}点`;
+        ns.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = `${n}（${pt}点）`; g.append(o); });
+        s.append(g);
+      });
+      s.value = sel[k] || '';
+      s.addEventListener('change', () => {
+        const cur = (st.decks[p] || []).slice(0, PICKS); while (cur.length < PICKS) cur.push('');
+        cur[k] = s.value; st.decks[p] = cur; save(); update();
+      });
+      card.append(s);
+    }
+    card.append(sum); update();
+    box.append(card);
+  });
 }
 
 function arrange(ps, slots, fixed) {
@@ -653,6 +730,7 @@ function render(order) {
   const sw = cx.measureText(sub).width / 2 + 30;
   [[W / 2 - sw - 260, W / 2 - sw], [W / 2 + sw, W / 2 + sw + 260]].forEach(([a, b]) => { cx.beginPath(); cx.moveTo(a, 262); cx.lineTo(b, 262); cx.stroke(); });
   if (st.day) { const [y, mo, d] = st.day.split('-').map(Number), wd = ['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(y, mo - 1, d).getDay()]; cx.font = `700 26px ${EN}`; cx.fillStyle = '#c9d8ee'; cx.fillText(`${st.day.replace(/-/g, '.')} ${wd}`, W / 2, 302); }
+  cx.font = `900 22px ${JP}`; cx.fillStyle = '#9fe9ff'; cx.fillText(`デッキ${PICKS}つ・合計${LIMIT}ポイント以内`, W / 2, st.day ? 336 : 304);
   cx.restore();
 
   if (n < 2) return;
@@ -768,6 +846,7 @@ $('png').addEventListener('click', async () => {
   } catch (e) { fail(e); }
 });
 
+renderTiers();
 fontsReady().then(draw);
 msg('上の画像は長押し（右クリック）でも保存できます。');
 if (!inClaude) { $('pdf').hidden = false; $('png').hidden = false; }
