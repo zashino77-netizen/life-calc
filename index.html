@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v2.6</title>
+<title>ライフ電卓（2人でつなぐ）v2.7</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -102,7 +102,10 @@
   .actions button:disabled { opacity: .4; }
   .qrow input, .qrow select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #14161c; color: var(--text); min-width: 0; }
   #tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 12px 10px; }
-  @media (max-width: 360px) { #bar { gap: 5px; padding-left: 8px; padding-right: 8px; } #bar button { padding: 6px 6px; font-size: 12px; } #bar .code { letter-spacing: .05em; } }
+  @media (max-width: 460px) { #bar { gap: 5px; padding-left: 8px; padding-right: 8px; } #bar button { padding: 6px 7px; font-size: 12px; } #bar .code { letter-spacing: .05em; } #bar .lineTxt { display: none; } }
+  @media (max-width: 345px) { #bar { gap: 4px; padding-left: 6px; padding-right: 6px; } #bar button { padding: 5px 5px; font-size: 11px; } #bar .code { letter-spacing: 0; } }
+  #bar .duel { background: #3a1f4d; border-color: #7a4aa0; color: #f0d8ff; font-weight: 700; }
+  @media (max-width: 400px) { #bar .codeLbl { display: none; } }
   #bar #btnRestart { color: #ffd88a; border-color: #5c4a22; }
   #bar .line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 700; }
   .ver { font-size: 12px; color: var(--sub); }
@@ -198,7 +201,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.6</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.7</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -228,9 +231,10 @@
 <section id="game" class="hidden">
   <div id="main">
   <div id="bar">
-    <span id="codeWrap">部屋 <span class="code" id="codeText"></span></span>
+    <span id="codeWrap"><span class="codeLbl">部屋 </span><span class="code" id="codeText"></span></span>
+    <button id="btnDuel" class="duel">デュエル開始</button>
     <span class="spacer"></span>
-    <button id="btnLine" class="line">LINEで送る</button>
+    <button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button>
     <button id="btnRestart" aria-label="ライフを初めに戻す">↺ <span id="restartLife">8000</span></button>
     <button id="btnMenu">メニュー</button>
   </div>
@@ -423,6 +427,7 @@
   var selected = "me";
   var typed = "";
   var shownLife = { p1: null, p2: null };
+  var shownDuelId;                       // undefined＝まだ描いていない
   var gotState = false;                  // guest：いまのつながりで、host から状態を1回でも受け取ったか
 
   function newState(start) {
@@ -556,6 +561,12 @@
         addResult(a.target, otherKey(a.target), "（" + who + "が記録）");
         break;
       }
+      case "duel": {                                    // デュエル開始：2人のスマホで声を鳴らす
+        state.duelCall = { id: Date.now() + "-" + rand(100000), by: who };
+        state.event = "デュエル開始！（" + who + "）";
+        addLog("――― デュエル開始（" + who + "） ―――");
+        break;
+      }
       case "members": {
         state.members = cleanMembers(a.members);
         break;
@@ -601,6 +612,7 @@
     if (!Array.isArray(st.removed)) st.removed = [];
     st.duelDone = !!st.duelDone;
     st.members = cleanMembers(st.members);
+    if (!st.duelCall || typeof st.duelCall.id !== "string") st.duelCall = null;
     return st;
   }
   var lastMembersJson = null;
@@ -721,7 +733,7 @@
   var SOUND_KEY = "lifecalc1103_sound";
   var SOUND_DB = "lifecalc1103_sounds", SOUND_MAX = 2 * 1024 * 1024;
   var SCENES = [["down", "ライフが減る"], ["up", "ライフが増える"], ["zero", "ライフが0"],
-                ["coin", "コイン"], ["dice", "サイコロ"], ["connect", "つながった"]];
+                ["coin", "コイン"], ["dice", "サイコロ"], ["connect", "つながった"], ["duel", "デュエル開始"]];
   var actx = null, masterG = null, rollBus = null, noiseBuf = null;
   var custom = {}, customName = {}, customNow = {};
   var sfxLog = []; window.__sfx = sfxLog;            // 試験で、鳴らした音の名前を見るため
@@ -774,6 +786,7 @@
     up: function (t) { tone(784, t, 0.13, "triangle", 0.35); tone(1175, t + 0.09, 0.26, "triangle", 0.35); },
     zero: function (t) { tone(220, t, 0.8, "sawtooth", 0.16, 100); tone(233, t, 0.8, "sawtooth", 0.12, 104); tone(110, t, 0.8, "square", 0.08, 55); },
     connect: function (t) { tone(988, t, 0.13, "sine", 0.3); tone(1319, t + 0.11, 0.28, "sine", 0.3); },
+    duel: function (t) { tone(784, t, 0.15, "square", 0.15); tone(1047, t + 0.14, 0.15, "square", 0.15); tone(1568, t + 0.28, 0.4, "square", 0.15); },
     coin: function (t) { noise(t, 0.04, 0.25, 5200, 2); tone(2093, t, 0.8, "sine", 0.16); tone(3136, t + 0.012, 0.55, "sine", 0.1); tone(4186, t + 0.024, 0.35, "sine", 0.05); },
     dice: function (t) { noise(t, 0.05, 0.6, 1100, 2); tone(300, t, 0.09, "triangle", 0.3, 190); noise(t + 0.1, 0.04, 0.3, 1500, 2); },
     coinSpin: function (t, dur, dest) {             // チチチ…と回る音（だんだんゆっくり）
@@ -820,7 +833,7 @@
       decodeSound(u.buffer, function (b) { keys.forEach(function (k) { (builtin[k] = builtin[k] || []).push(b); }); }, function () {});
     } catch (e) {}
   }
-  function loadBuiltin() { loadB64(LIFE_SOUND1_B64, ["down", "up"]); loadB64(LIFE_SOUND2_B64, ["down", "up"]); loadB64(CONNECT_SOUND_B64, ["connect"]); loadB64(COIN_SOUND_B64, ["coin"]);
+  function loadBuiltin() { loadB64(LIFE_SOUND1_B64, ["down", "up"]); loadB64(LIFE_SOUND2_B64, ["down", "up"]); loadB64(CONNECT_SOUND_B64, ["connect", "duel"]);   // デュエル開始も、つながったときと同じ声 loadB64(COIN_SOUND_B64, ["coin"]);
     loadB64(COIN_TOSS_B64, ["coinSpin"]); loadB64(DICE_ROLL_B64, ["diceRoll"]);
     loadB64(ZERO1_B64, ["zero"]); loadB64(ZERO2_B64, ["zero"]); }
   function pickBuiltin(k) { var a = builtin[k]; return a && a.length ? a[Math.floor(Math.random() * a.length)] : null; }
@@ -1003,6 +1016,8 @@
     tag.className = "target " + selected;
     $("numText").textContent = typed;
     renderWins(syncRecord());
+    var dc = state.duelCall ? state.duelCall.id : null;  // 新しいデュエル開始のときだけ鳴らす（開き直したときの前のものは鳴らさない）
+    if (dc !== shownDuelId) { if (shownDuelId !== undefined && dc) sound("duel"); shownDuelId = dc; }
     $("restartLife").textContent = state.start;
     renderLog();
   }
@@ -1253,7 +1268,7 @@
       if (pr !== peer) return;
       save();
       $("codeText").textContent = code;
-      if (!isOpen(conn)) setConn("wait", "相手を待っています（「LINEで送る」か番号 " + code + " を伝える）");
+      if (!isOpen(conn)) setConn("wait", "相手を待っています（「LINE」で送るか、番号 " + code + " を伝える）");
     });
     pr.on("connection", function (c) { if (pr === peer) hostAccept(c); });
     pr.on("disconnected", function () { if (pr === peer) brokerRetry(); });
@@ -1373,7 +1388,7 @@
       if (m.kind === "state" && m.state && validState(m.state)) {
         var first = !gotState; gotState = true;
         state = m.state;
-        if (first) primeRoll();
+        if (first) { primeRoll(); shownDuelId = undefined; shownLife = { p1: null, p2: null }; }   // つないだ直後の写しでは音を鳴らさない
         render();
       } else if (m.kind === "full") {
         // 前のつながりが切れたと分かるまで（10秒ほど）は入れない。止めずに試し続ける
@@ -1582,7 +1597,7 @@
     peer = null; conn = null; role = null; state = null; typed = ""; selected = "me";
     try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null;
     rollQueue = []; endRoll(); shownRollId = null;
-    shownLife = { p1: null, p2: null }; retryCount = 0;
+    shownLife = { p1: null, p2: null }; shownDuelId = undefined; retryCount = 0;
     clearSave();
     $("game").classList.add("hidden"); $("start").classList.remove("hidden");
     document.body.classList.remove("in-game");
@@ -1653,6 +1668,7 @@
       if (act({ type: "reset", start: st })) $("menuSheet").classList.add("hidden");
     });
   });
+  $("btnDuel").addEventListener("click", function () { act({ type: "duel" }); });
   $("btnRestart").addEventListener("click", function () {      // 画面からすぐ、初めのライフに戻す
     if (!state) return;
     var st = state.start;
