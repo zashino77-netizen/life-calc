@@ -69,7 +69,8 @@ textarea{min-height:190px;resize:vertical}
 おばやし
 けんちゃん
 たかや
-しのざき</textarea>
+しのざき
+いけと</textarea>
   </section>
   <section class="box">
     <h2>シード固定</h2>
@@ -490,9 +491,9 @@ const W = 1754, H = 1240;
 const cv = $('cv'), cx = cv.getContext('2d');
 const JP = '"Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
 const EN = '"Orbitron","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-const KEY = 'kc-tournament-v1';
+const KEY = 'kc-tournament-v2';
 
-let st = {title:'KCカップ', day:'2026-12-26', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき', seeds:['しのざき'], order:null};
+let st = {title:'KCカップ', day:'2026-12-26', names:'あやと\nおばやし\nけんちゃん\nたかや\nしのざき\nいけと', seeds:[], order:null};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.names) st = Object.assign(st, s); } catch (e) {}
 const hd = window.claude?.hot?.data; if (hd && hd.names) st = Object.assign(st, hd);
 if (!st.day) st.day = '2026-12-26';
