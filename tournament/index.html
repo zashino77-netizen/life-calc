@@ -96,7 +96,7 @@ textarea{min-height:190px;resize:vertical}
 </style>
 <section class="box deck">
   <h2>デッキポイント</h2>
-  <p class="note" style="margin:0">1人3つ用意して、合計5点以内。</p>
+  <p class="note" style="margin:0">1人3つ用意して、合計6点以内。</p>
   <div class="tiers" id="tiers"></div>
   <div class="players" id="players"></div>
 </section>
@@ -562,7 +562,7 @@ const DECKS = [
   [1, ['終世', 'エグゾディア', 'チェーンバーン', 'カウントダウン', 'X-セイバー', '苦痛ワンフー', 'エレキ', 'コアキメイル', '天変地異', 'デッキ破壊', 'sin', '次元帝']],
   [0, ['オジャマ', 'うんちHERO', 'ベンケイワンキル', 'ジェムナイト']]
 ];
-const LIMIT = 5, PICKS = 3;
+const LIMIT = 6, PICKS = 3;
 const RENAME = {'HERO': 'アライブHERO', 'ラギア': 'うさぎラギア', 'エイリアン': 'エイリアンラビット', 'ラビット': 'エイリアンラビット'};
 Object.keys(st.decks || {}).forEach(p => st.decks[p] = (st.decks[p] || []).map(n => RENAME[n] || n));
 const PT = {}; DECKS.forEach(([p, ns]) => ns.forEach(n => PT[n] = p));
