@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v3.0</title>
+<title>ライフ電卓（2人でつなぐ）v3.1</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -54,11 +54,11 @@
   .player.sel.me { border-color: var(--me); } .player.sel.op { border-color: var(--op); }
   .player .life.low { color: var(--warn) !important; } .player .life.zero { color: var(--bad) !important; }
   .player .last { font-size: 13px; color: var(--sub); text-align: center; min-height: 1.2em; }
-  #lastEvent { text-align: center; font-size: 14px; color: var(--warn); min-height: 1.4em; margin: 4px 12px; }
+  .evt { text-align: center; font-size: 14px; color: var(--warn); min-height: 1.4em; margin: 4px 12px; }
 
-  #midRow { display: flex; align-items: center; gap: 8px; margin: 4px 12px; flex: none; }
-  #midRow #lastEvent { flex: 1; min-width: 0; margin: 0; }
-  #btnFirst { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+  .midRow { display: flex; align-items: center; gap: 8px; margin: 4px 12px; flex: none; }
+  .midRow .evt { flex: 1; min-width: 0; margin: 0; }
+  .firstBtn { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
   #connLine .turnBtn { flex: none; background: #26324a; border: 1px solid var(--me); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .turn { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #343a48; color: var(--text); }
   .turn.first { background: #f2c14e; color: #2a2000; }
@@ -155,7 +155,7 @@
     #pad button, #tools button { min-height: clamp(28px, 5.8dvh, 52px); }
   }
   @media (max-height: 720px) {
-    #lastEvent { min-height: 1.2em; margin: 2px 12px; font-size: 13px; }
+    .evt { min-height: 1.2em; margin: 2px 12px; font-size: 13px; }
     #bar { padding: 4px 12px; } #connLine { padding-bottom: 3px; }
     .player { padding: 2px 12px; }
   }
@@ -176,7 +176,7 @@
     body.in-game #bar { padding: 3px 8px; gap: 4px; } body.in-game #connLine { padding-bottom: 2px; }
     body.in-game #bar button { padding: 5px 6px; font-size: 12px; }
     body.in-game #bar .codeLbl, body.in-game #bar #restartLife, body.in-game #connLine .lineTxt { display: none; }
-    body.in-game #lastEvent { min-height: 1.1em; margin: 2px 12px; font-size: 12px; }
+    body.in-game .evt { min-height: 1.1em; margin: 2px 12px; font-size: 12px; }
     body.in-game .player { padding: 2px 12px; }
     body.in-game #entry { padding-top: 0; }
     body.in-game #entry .num { min-height: clamp(26px, 9dvh, 40px); font-size: clamp(18px, 7dvh, 26px); }
@@ -193,7 +193,7 @@
     body.in-game #game { gap: 12px; padding: 8px 12px; }
     body.in-game #bar { padding: 6px 12px; gap: 8px; } body.in-game #bar button { padding: 10px 12px; font-size: 15px; }
     body.in-game #connLine { padding-bottom: 8px; }
-    body.in-game #lastEvent { font-size: 16px; margin: 6px 12px; }
+    body.in-game .evt { font-size: 16px; margin: 6px 12px; }
     body.in-game .player .who, body.in-game .player .last { font-size: 17px; }
     body.in-game #entry .num { min-height: 56px; font-size: 38px; }
     body.in-game #entry button { min-width: 80px; font-size: 20px; }
@@ -236,6 +236,32 @@
   @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
   #rollBy { font-size: 14px; color: var(--sub); min-height: 1.2em; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000c; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; max-width: 90%; text-align: center; }
+
+  /* ---- 2試合：左に1試合目、まん中に数字のボタン（大きさは1試合のときと同じ）、右に2試合目 ---- */
+  #duelA { display: contents; } #duelB { display: none; }
+  body.two #game { max-width: none; display: grid; }
+  body.two #main { display: contents !important; }
+  body.two #duelA, body.two #duelB { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  body.two #duelA { grid-area: a; } body.two #duelB { grid-area: b; }
+  body.two #bar { grid-area: bar; } body.two #connLine { grid-area: conn; }
+  body.two #side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  body.two .player .who > span:last-child { display: none; }
+  body.two .player { margin: 0 6px; } body.two .midRow { margin: 4px 6px; }
+  body.two .player .life { font-size: clamp(24px, 14cqw, 34px); }
+  @media (orientation: portrait) {
+    body.two #game { grid-template: "bar bar" auto "conn conn" auto "a b" auto "side side" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  }
+  @media (orientation: landscape) {
+    body.two.in-game #game { gap: 0 6px; grid-template: "bar side conn" auto "a side b" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); }
+    body.two.in-game #bar { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 6px 8px; gap: 6px; }
+    body.two.in-game #bar .spacer { display: none; }
+    body.two.in-game #bar button { padding: 9px 2px; font-size: 14px; }
+    body.two.in-game #connLine { flex-direction: column; align-items: stretch; padding: 4px 6px 8px; gap: 6px; }
+    body.two.in-game #connLine .dot, body.two.in-game #connText { display: none; }
+    body.two.in-game #connLine .turnBtn { padding: 9px 4px; font-size: 14px; }
+    body.two.in-game .midRow { flex-direction: column; align-items: stretch; gap: 4px; }
+    body.two.in-game .evt { flex: none; font-size: 14px; }
+  }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -249,7 +275,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v3.0</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v3.1</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -286,20 +312,37 @@
     <button id="btnRestart" aria-label="ライフを初めに戻す">↺ <span id="restartLife">8000</span></button>
     <button id="btnMenu">メニュー</button>
   </div>
-  <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span><button id="btnTurn" class="turnBtn hidden">横画面にする</button><button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button></div>
+  <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span><button id="btnMode" class="turnBtn hidden">2試合にする</button><button id="btnTurn" class="turnBtn hidden">横画面にする</button><button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button></div>
 
+  <div id="duelA">
   <div class="player op" id="opBox" data-side="op">
     <div class="who"><span><b class="turn" id="opTurn">先攻</b><span id="opName">相手</span> <b class="wins" id="opWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="opLife">8000</div>
     <div class="last" id="opLast"></div>
   </div>
 
-  <div id="midRow"><div id="lastEvent"></div><button id="btnFirst" aria-label="先攻と後攻を入れ替える">⇅ 先攻・後攻</button></div>
+  <div id="midRow" class="midRow"><div id="lastEvent" class="evt"></div><button id="btnFirst" class="firstBtn" aria-label="先攻と後攻を入れ替える">⇅ 先攻・後攻</button></div>
 
   <div class="player me sel" id="meBox" data-side="me">
     <div class="who"><span><b class="turn" id="meTurn">後攻</b><span id="meName">自分</span> <b class="wins" id="meWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="meLife">8000</div>
     <div class="last" id="meLast"></div>
+  </div>
+  </div>
+  <div id="duelB">
+  <div class="player op" id="opBox2" data-side="op">
+    <div class="who"><span><b class="turn" id="opTurn2">先攻</b><span id="opName2">相手</span> <b class="wins" id="opWins2"></b></span><span>押して選ぶ</span></div>
+    <div class="life" id="opLife2">8000</div>
+    <div class="last" id="opLast2"></div>
+  </div>
+
+  <div id="midRow2" class="midRow"><div id="lastEvent2" class="evt"></div><button id="btnFirst2" class="firstBtn" aria-label="先攻と後攻を入れ替える">⇅ 先攻・後攻</button></div>
+
+  <div class="player me" id="meBox2" data-side="me">
+    <div class="who"><span><b class="turn" id="meTurn2">後攻</b><span id="meName2">自分</span> <b class="wins" id="meWins2"></b></span><span>押して選ぶ</span></div>
+    <div class="life" id="meLife2">8000</div>
+    <div class="last" id="meLast2"></div>
+  </div>
   </div>
   </div>
 
@@ -334,7 +377,7 @@
   <div class="box">
     <h2>成績</h2>
     <div id="scoreBox"></div>
-    <h2 style="margin-top:16px">記録（新しい順）</h2>
+    <h2 style="margin-top:16px" id="logTitle">記録（新しい順）</h2>
     <ul id="logList"></ul>
     <div class="actions"><button data-close="logSheet">閉じる</button></div>
   </div>
@@ -343,7 +386,7 @@
 <!-- ====== メニュー ====== -->
 <div class="sheet hidden" id="menuSheet">
   <div class="box">
-    <h2>メニュー</h2>
+    <h2 id="menuTitle">メニュー</h2>
     <div class="field">
       <label for="menuName">自分の名前</label>
       <div class="row"><input id="menuName" maxlength="12"><button id="btnName" class="big" style="flex:none;padding:10px 16px;font-size:15px">変える</button></div>
@@ -489,15 +532,29 @@
   }
 
   var $ = function (id) { return document.getElementById(id); };
-  function firstKey() { return state && state.first === "p2" ? "p2" : "p1"; }   // 先攻の人。決めるまでは p1
+  // 2試合を1台で：state はいま選んでいる試合、stash はもう片方。cur＝0 が左、1 が右
+  var two = false, cur = 0, stash = null, stashLife = { p1: null, p2: null };
+  function tableOf(t) { return t === cur ? state : stash; }
+  function idOf(id, t) { return id + (t ? "2" : ""); }
+  function sideName() { return two ? (cur ? "右の試合：" : "左の試合：") : ""; }
+  function switchTo(t) {
+    if (t === cur || !stash) return;
+    var a = state; state = stash; stash = a; state.members = a.members.slice();
+    var b = shownLife; shownLife = stashLife; stashLife = b;
+    cur = t; primeRoll();
+    shownDuelId = state.duelCall ? state.duelCall.id : null; shownCutinId = state.cutin ? state.cutin.id : null;
+  }
+  function firstOf(st) { return st && st.first === "p2" ? "p2" : "p1"; }
+  function firstKey() { return firstOf(state); }   // 先攻の人。決めるまでは p1
   function otherKey(k) { return k === "p1" ? "p2" : "p1"; }
   function sideToKey(side) { return side === "me" ? myKey : otherKey(myKey); }
-  function nameOf(k) {
-    var n = state && state.names[k];
+  function nameIn(st, t, k) {
+    var n = st && st.names[k];
     if (n) return n;
-    if (role === "solo") return k === "p1" ? "自分" : "相手";
+    if (role === "solo") return t ? (k === "p1" ? "3人目" : "4人目") : (k === "p1" ? "自分" : "相手");
     return k === "p1" ? "部屋を作った人" : "入った人";
   }
+  function nameOf(k) { return nameIn(state, cur, k); }
   function now() {
     var d = new Date();
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
@@ -705,10 +762,12 @@
     var n = 0; rec.forEach(function (r) { if (r.w === a && r.l === b) n++; }); return n;
   }
   function renderWins(rec) {
-    var me = nameOf(myKey), op = nameOf(otherKey(myKey));
-    var any = rec.some(function (r) { return (r.w === me && r.l === op) || (r.w === op && r.l === me); });
-    $("meWins").textContent = any ? h2h(rec, me, op) + "勝" : "";
-    $("opWins").textContent = any ? h2h(rec, op, me) + "勝" : "";
+    for (var t = 0; t <= (two ? 1 : 0); t++) {
+      var me = nameIn(tableOf(t), t, myKey), op = nameIn(tableOf(t), t, otherKey(myKey));
+      var any = rec.some(function (r) { return (r.w === me && r.l === op) || (r.w === op && r.l === me); });
+      $(idOf("meWins", t)).textContent = any ? h2h(rec, me, op) + "勝" : "";
+      $(idOf("opWins", t)).textContent = any ? h2h(rec, op, me) + "勝" : "";
+    }
   }
   function renderScore() {
     var rec = loadRecord(), box = $("scoreBox"); box.innerHTML = "";
@@ -778,7 +837,7 @@
   function askWin(side) {
     if (!state) return;
     var k = sideToKey(side), nm = nameOf(k);
-    var msg = nm + " の勝ちを記録します。よいですか？" + (state.duelDone ? "（この対戦はもう勝敗を記録しています）" : "");
+    var msg = sideName() + nm + " の勝ちを記録します。よいですか？" + (state.duelDone ? "（この対戦はもう勝敗を記録しています）" : "");
     ask(msg, "記録する", function () { if (act({ type: "win", target: k })) $("menuSheet").classList.add("hidden"); });
   }
   $("btnWinMe").addEventListener("click", function () { askWin("me"); });
@@ -1066,26 +1125,34 @@
   loadCustomSounds();
   loadBuiltin();
 
+  function paintTable(t, me, op) {                   // 1試合分の枠を描く
+    var st = tableOf(t), live = t === cur, g = function (id) { return $(idOf(id, t)); };
+    g("meName").textContent = nameIn(st, t, me) + (role !== "solo" ? "（自分）" : "");
+    g("opName").textContent = nameIn(st, t, op) + (role !== "solo" ? "（相手）" : "");
+    var meFirst = firstOf(st) === me, topBox = g(meFirst ? "meBox" : "opBox"), lowBox = g(meFirst ? "opBox" : "meBox"), mid = g("midRow");
+    if (mid.previousElementSibling !== topBox) { mid.parentNode.insertBefore(topBox, mid); mid.parentNode.insertBefore(lowBox, mid.nextSibling); }   // 上が先攻、下が後攻
+    g("meTurn").textContent = meFirst ? "先攻" : "後攻"; g("opTurn").textContent = meFirst ? "後攻" : "先攻";
+    g("meTurn").classList.toggle("first", meFirst); g("opTurn").classList.toggle("first", !meFirst);
+    if (live) { animateLife(idOf("meLife", t), me); animateLife(idOf("opLife", t), op); }
+    else {
+      [["meLife", me], ["opLife", op]].forEach(function (x) { var el = g(x[0]); cancelAnimationFrame(el._raf); el.textContent = st.life[x[1]]; lifeClass(el, st.life[x[1]]); });
+      stashLife = { p1: st.life.p1, p2: st.life.p2 };
+      g("lastEvent").textContent = st.event || "";
+    }
+    g("meLast").textContent = st.last[me] || ""; g("opLast").textContent = st.last[op] || "";
+    g("meBox").classList.toggle("sel", live && selected === "me");
+    g("opBox").classList.toggle("sel", live && selected === "op");
+  }
   function render() {
     if (!state) return;
     soundForLife(state.life);
     var me = myKey, op = otherKey(myKey);
-    $("meName").textContent = nameOf(me) + (role !== "solo" ? "（自分）" : "");
-    $("opName").textContent = nameOf(op) + (role !== "solo" ? "（相手）" : "");
-    var meFirst = firstKey() === me, topBox = $(meFirst ? "meBox" : "opBox"), lowBox = $(meFirst ? "opBox" : "meBox"), mid = $("midRow");
-    if (mid.previousElementSibling !== topBox) { mid.parentNode.insertBefore(topBox, mid); mid.parentNode.insertBefore(lowBox, mid.nextSibling); }   // 上が先攻、下が後攻
-    $("meTurn").textContent = meFirst ? "先攻" : "後攻"; $("opTurn").textContent = meFirst ? "後攻" : "先攻";
-    $("meTurn").classList.toggle("first", meFirst); $("opTurn").classList.toggle("first", !meFirst);
-    animateLife("meLife", me); animateLife("opLife", op);
-    $("meLast").textContent = state.last[me] || "";
-    $("opLast").textContent = state.last[op] || "";
+    for (var t = 0; t <= (two ? 1 : 0); t++) paintTable(t, me, op);
     var r = state.roll;
     if (r && r.id !== shownRollId) { shownRollId = r.id; if (rolling) rollQueue.push(r); else playRoll(r); }
-    $("lastEvent").textContent = rolling ? "" : (state.event || "");
-    $("meBox").classList.toggle("sel", selected === "me");
-    $("opBox").classList.toggle("sel", selected === "op");
+    $(idOf("lastEvent", cur)).textContent = rolling ? "" : (state.event || "");
     var tag = $("targetTag");
-    tag.textContent = selected === "me" ? nameOf(me) : nameOf(op);
+    tag.textContent = (two ? (cur ? "右 " : "左 ") : "") + (selected === "me" ? nameOf(me) : nameOf(op));
     tag.className = "target " + selected;
     $("numText").textContent = typed;
     renderWins(syncRecord());
@@ -1113,7 +1180,7 @@
     rollTimers.forEach(clearTimeout); rollTimers = [];
     rolling = false; rollNow = null; $("rollOverlay").classList.add("hidden");
     if (rollQueue.length) { playRoll(rollQueue.shift()); return; }
-    if (state) $("lastEvent").textContent = state.event || "";
+    if (state) $(idOf("lastEvent", cur)).textContent = state.event || "";
   }
   function later(fn, ms) { rollTimers.push(setTimeout(fn, ms)); }
   function stopMotion() {
@@ -1130,7 +1197,7 @@
     res.classList.remove("pop"); void res.offsetWidth; res.classList.add("pop");
     $("rollHint").textContent = "押すと閉じる";
     try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
-    $("lastEvent").textContent = state ? (state.event || "") : "";
+    $(idOf("lastEvent", cur)).textContent = state ? (state.event || "") : "";
   }
   function skipRoll() {
     if (!rollNow) return;
@@ -1234,6 +1301,7 @@
     document.body.classList.add("in-game");
     $("codeWrap").classList.toggle("hidden", role === "solo");
     $("btnLine").classList.toggle("hidden", role === "solo");
+    drawMode();
     keepAwake();
     $("codeText").textContent = code;
     if (role === "solo") setConn("", "ひとりで使用中");
@@ -1245,7 +1313,8 @@
   function save() {
     try {
       var data = { role: role, code: code, ts: Date.now() };
-      if (role !== "guest") data.state = state;
+      if (role !== "guest") data.state = tableOf(0);
+      if (role === "solo" && stash) { data.state2 = tableOf(1); data.two = two; }
       if (role === "host") data.token = token;
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     } catch (e) {}
@@ -1288,6 +1357,9 @@
   function startSolo(saved) {
     gen++; clearTimers();
     role = "solo"; myKey = "p1"; code = "";
+    cur = 0; stashLife = { p1: null, p2: null };
+    stash = saved && saved.state2 && saved.state2.life ? fixState(saved.state2) : null;
+    two = !!(stash && saved.two && canTwo());
     state = fixState(saved && saved.state ? saved.state : newState(8000));
     if (!saved) { var n = myName(); if (n) state.names.p1 = n; }
     if (!state.members.length) state.members = localMembers();
@@ -1674,6 +1746,7 @@
     rollQueue = []; endRoll(); shownRollId = null;
     shownLife = { p1: null, p2: null }; shownDuelId = undefined; shownCutinId = undefined; retryCount = 0;
     clearSave();
+    two = false; cur = 0; stash = null; drawMode();
     $("game").classList.add("hidden"); $("start").classList.remove("hidden");
     document.body.classList.remove("in-game");
     setupResume();
@@ -1700,8 +1773,24 @@
   document.querySelectorAll("#pad button, #entry button").forEach(function (b) {
     b.addEventListener("click", function () { onKey(b.dataset.k); });
   });
-  $("meBox").addEventListener("click", function () { selected = "me"; render(); });
-  $("opBox").addEventListener("click", function () { selected = "op"; render(); });
+  [0, 1].forEach(function (t) {
+    ["me", "op"].forEach(function (sd) {
+      $(idOf(sd + "Box", t)).addEventListener("click", function () { switchTo(t); selected = sd; render(); });
+    });
+    $(idOf("btnFirst", t)).addEventListener("click", function () { switchTo(t); act({ type: "first", target: otherKey(firstKey()) }); });
+  });
+  function canTwo() { return role === "solo" && Math.min(screen.width, screen.height) >= 500; }
+  function drawMode() {
+    document.body.classList.toggle("two", two);
+    $("btnMode").classList.toggle("hidden", !canTwo());
+    $("btnMode").textContent = two ? "1試合にする" : "2試合にする";
+  }
+  $("btnMode").addEventListener("click", function () {   // 1試合にしても、右の試合のライフは残しておく
+    if (!state || !canTwo()) return;
+    if (!two && !stash) { stash = newState(state.start); stash.members = state.members.slice(); }
+    if (two && cur === 1) { switchTo(0); selected = "me"; }
+    two = !two; typed = ""; drawMode(); save(); render();
+  });
   $("btnUndo").addEventListener("click", function () { act({ type: "undo" }); });
   // ---------- タブレットの横画面（本体の自動回転が切れていても、ボタンで横にする） ----------
   var WIDE_KEY = "lifecalc1103_wide";
@@ -1728,11 +1817,11 @@
   drawTurn();
   try { if (canTurn() && localStorage.getItem(WIDE_KEY) === "1") lockTo("landscape").catch(function () {}); } catch (e) {}   // ホーム画面から開いたときは、前の向きに戻す
 
-  $("btnFirst").addEventListener("click", function () { act({ type: "first", target: otherKey(firstKey()) }); });
   $("btnCoin").addEventListener("click", function () { act({ type: "coin" }); });
   $("btnDice").addEventListener("click", function () { act({ type: "dice" }); });
-  $("btnLog").addEventListener("click", function () { renderLog(); renderScore(); $("logSheet").classList.remove("hidden"); });
+  $("btnLog").addEventListener("click", function () { $("logTitle").textContent = sideName() + "記録（新しい順）"; renderLog(); renderScore(); $("logSheet").classList.remove("hidden"); });
   $("btnMenu").addEventListener("click", function () {
+    $("menuTitle").textContent = "メニュー" + (two ? (cur ? "（右の試合）" : "（左の試合）") : "");
     $("startLife").value = state ? state.start : 8000;
     $("menuName").value = state ? (state.names[myKey] || "") : "";
     openQuickEdit(); renderSoundEdit(); $("soundOn").checked = soundOn();
@@ -1744,8 +1833,7 @@
   });
   $("btnName").addEventListener("click", function () {
     var n = $("menuName").value.trim().slice(0, 12);
-    $("myName").value = n;
-    try { localStorage.setItem(NAME_KEY, n); } catch (e) {}
+    if (cur === 0) { $("myName").value = n; try { localStorage.setItem(NAME_KEY, n); } catch (e) {} }   // 右の試合の名前は、自分の名前として覚えない
     act({ type: "name", name: n });
     $("menuSheet").classList.add("hidden");
   });
@@ -1765,7 +1853,7 @@
   $("btnReset").addEventListener("click", function () {
     var st = Math.trunc(Number(toHalf($("startLife").value).replace(/[^0-9]/g, "")));
     if (!(st > 0 && st <= 999999)) { toast("はじめのライフは 1〜999999 の数で入れてください"); return; }
-    ask("2人ともライフを " + st + " に戻します。よいですか？", "戻す", function () {
+    ask(sideName() + "2人ともライフを " + st + " に戻します。よいですか？", "戻す", function () {
       if (act({ type: "reset", start: st })) $("menuSheet").classList.add("hidden");
     });
   });
@@ -1785,7 +1873,7 @@
   $("btnRestart").addEventListener("click", function () {      // 画面からすぐ、初めのライフに戻す
     if (!state) return;
     var st = state.start;
-    ask("2人ともライフを " + st + " に戻して、新しい対戦にします。よいですか？", "戻す", function () { act({ type: "reset", start: st }); });
+    ask(sideName() + "2人ともライフを " + st + " に戻して、新しい対戦にします。よいですか？", "戻す", function () { act({ type: "reset", start: st }); });
   });
   $("btnLeave").addEventListener("click", function () {
     ask("部屋を出ます。よいですか？", "出る", function () { $("menuSheet").classList.add("hidden"); leave(); });
