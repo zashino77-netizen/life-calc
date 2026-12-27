@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v2.9</title>
+<title>ライフ電卓（2人でつなぐ）v3.0</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -59,6 +59,7 @@
   #midRow { display: flex; align-items: center; gap: 8px; margin: 4px 12px; flex: none; }
   #midRow #lastEvent { flex: 1; min-width: 0; margin: 0; }
   #btnFirst { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+  #connLine .turnBtn { flex: none; background: #26324a; border: 1px solid var(--me); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .turn { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #343a48; color: var(--text); }
   .turn.first { background: #f2c14e; color: #2a2000; }
 
@@ -248,7 +249,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.9</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v3.0</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -285,7 +286,7 @@
     <button id="btnRestart" aria-label="ライフを初めに戻す">↺ <span id="restartLife">8000</span></button>
     <button id="btnMenu">メニュー</button>
   </div>
-  <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span><button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button></div>
+  <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span><button id="btnTurn" class="turnBtn hidden">横画面にする</button><button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button></div>
 
   <div class="player op" id="opBox" data-side="op">
     <div class="who"><span><b class="turn" id="opTurn">先攻</b><span id="opName">相手</span> <b class="wins" id="opWins"></b></span><span>押して選ぶ</span></div>
@@ -1702,6 +1703,31 @@
   $("meBox").addEventListener("click", function () { selected = "me"; render(); });
   $("opBox").addEventListener("click", function () { selected = "op"; render(); });
   $("btnUndo").addEventListener("click", function () { act({ type: "undo" }); });
+  // ---------- タブレットの横画面（本体の自動回転が切れていても、ボタンで横にする） ----------
+  var WIDE_KEY = "lifecalc1103_wide";
+  function isWide() { return window.innerWidth > window.innerHeight; }
+  function canTurn() { return !!(screen.orientation && screen.orientation.lock) && Math.min(screen.width, screen.height) >= 500; }
+  function saveWide(v) { try { localStorage.setItem(WIDE_KEY, v ? "1" : "0"); } catch (e) {} }
+  function drawTurn() { $("btnTurn").classList.toggle("hidden", !canTurn()); $("btnTurn").textContent = isWide() ? "縦画面にする" : "横画面にする"; }
+  function lockTo(dir) { try { return screen.orientation.lock(dir); } catch (e) { return Promise.reject(e); } }
+  function turnTo(dir) {                            // ブラウザーで開いているときは、全画面でないと向きを変えられない
+    return lockTo(dir).catch(function () {
+      var el = document.documentElement;
+      if (!el.requestFullscreen) return Promise.reject(new Error("no fullscreen"));
+      return el.requestFullscreen({ navigationUI: "hide" }).then(function () { return lockTo(dir); });
+    });
+  }
+  $("btnTurn").addEventListener("click", function () {
+    var wide = !isWide();
+    turnTo(wide ? "landscape" : "portrait").then(function () { saveWide(wide); drawTurn(); }, function () {
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      toast("向きを変えられませんでした。タブレット本体の「自動回転」をオンにしてください", 5000);
+    });
+  });
+  window.addEventListener("resize", drawTurn);
+  drawTurn();
+  try { if (canTurn() && localStorage.getItem(WIDE_KEY) === "1") lockTo("landscape").catch(function () {}); } catch (e) {}   // ホーム画面から開いたときは、前の向きに戻す
+
   $("btnFirst").addEventListener("click", function () { act({ type: "first", target: otherKey(firstKey()) }); });
   $("btnCoin").addEventListener("click", function () { act({ type: "coin" }); });
   $("btnDice").addEventListener("click", function () { act({ type: "dice" }); });
