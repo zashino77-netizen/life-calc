@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v2.8</title>
+<title>ライフ電卓（2人でつなぐ）v2.9</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -56,19 +56,27 @@
   .player .last { font-size: 13px; color: var(--sub); text-align: center; min-height: 1.2em; }
   #lastEvent { text-align: center; font-size: 14px; color: var(--warn); min-height: 1.4em; margin: 4px 12px; }
 
+  #midRow { display: flex; align-items: center; gap: 8px; margin: 4px 12px; flex: none; }
+  #midRow #lastEvent { flex: 1; min-width: 0; margin: 0; }
+  #btnFirst { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+  .turn { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #343a48; color: var(--text); }
+  .turn.first { background: #f2c14e; color: #2a2000; }
+
   #entry { margin: 8px 12px 0; display: flex; align-items: center; gap: 8px; }
   #entry .target { font-size: 13px; padding: 4px 8px; border-radius: 6px; color: #fff; }
   #entry .target.me { background: var(--me); } #entry .target.op { background: var(--op); }
   #entry .num { flex: 1; text-align: right; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 10px; background: #0f1116; border-radius: 10px; min-height: 42px; }
 
-  #pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 12px; }
+  #entry button { flex: none; align-self: stretch; min-width: 56px; min-height: 40px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 17px; font-weight: 700; padding: 0 10px; }
+  #entry button:active { filter: brightness(1.4); }
+  #pad { display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 8px; padding: 10px 12px; }
   #pad button { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: 22px; font-weight: 700; padding: 8px 0; min-height: 48px; }
   #pad button:active { filter: brightness(1.4); }
   #pad .minus { background: #3a2026; border-color: #6b2c36; color: #ffb3b3; }
   #pad .plus { background: #1d3328; border-color: #2c6a4d; color: #a6f0cd; }
   #pad .small { font-size: 16px; }
-  #pad .minus, #pad .plus { font-size: 34px; font-weight: 400; line-height: 1; }
-  #pad .tall { grid-row: span 2; }
+  #pad .minus, #pad .plus { font-size: 52px; font-weight: 700; line-height: 1; }
+  #pad .minus { grid-column: 4; grid-row: 1 / span 2; } #pad .plus { grid-column: 4; grid-row: 3 / span 2; }
 
   #quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 12px 0; }
   #quick button { background: #2a2233; border: 1px solid #4a3a5c; border-radius: 12px; padding: 6px 2px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
@@ -130,8 +138,8 @@
   body.in-game { height: 100dvh; min-height: 0; overflow: hidden; }
   body.in-game #game { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   .player { flex: 1 1 0; min-height: 52px; container-type: size; justify-content: center; overflow: hidden; }
-  .player .life { font-size: clamp(24px, min(52cqh, 24cqw), 84px); }
-  @container (max-height: 96px) { .last { display: none; } }
+  .player .life { font-size: clamp(20px, 6.5cqw, 30px); }
+  @container (max-height: 54px) { .last { display: none; } }
   #pad button, #tools button { min-height: clamp(31px, 6.3dvh, 52px); padding: 0; }
   #quick button { min-height: clamp(33px, 6.6dvh, 52px); padding: 2px; }
   #pad { gap: clamp(5px, 1dvh, 8px); padding: clamp(5px, 1dvh, 10px) 12px; }
@@ -151,11 +159,18 @@
     .player { padding: 2px 12px; }
   }
 
+  /* ---- 縦向き：ライフの枠は小さくし、空いた分を数字のボタンに回す ---- */
+  @media (orientation: portrait) {
+    body.in-game .player { flex: 0 0 clamp(58px, 11dvh, 120px); }
+    body.in-game #pad { flex: 1 1 auto; grid-auto-rows: 1fr; }
+  }
+
   /* ---- 横向き：左にライフ、右に数字のボタン ---- */
   #main, #side { display: contents; }
-  @media (orientation: landscape) and (max-height: 600px) {
+  @media (orientation: landscape) {
     body.in-game #game { flex-direction: row; max-width: none; gap: 6px; padding: 0 4px; }
     body.in-game #main, body.in-game #side { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; }
+    body.in-game #main { flex-grow: 2; } body.in-game #side { flex-grow: 3; }
     body.in-game #side { justify-content: flex-end; padding: 4px 0 6px; }
     body.in-game #bar { padding: 3px 8px; gap: 4px; } body.in-game #connLine { padding-bottom: 2px; }
     body.in-game #bar button { padding: 5px 6px; font-size: 12px; }
@@ -168,8 +183,25 @@
     body.in-game #quick button { min-height: clamp(28px, 10dvh, 48px); }
     body.in-game #pad { gap: 5px; padding: 5px 12px; }
     body.in-game #pad button, body.in-game #tools button { min-height: clamp(26px, 9.5dvh, 48px); }
-    body.in-game #pad .minus, body.in-game #pad .plus { font-size: clamp(22px, 8dvh, 34px); }
+    body.in-game #pad .minus, body.in-game #pad .plus { font-size: clamp(34px, 13dvh, 52px); }
     body.in-game #tools { gap: 5px; padding-bottom: 0; }
+    body.in-game #entry button { min-height: 0; }
+  }
+  /* タブレットの横向き：高さに余裕があるので、右のボタンを画面いっぱいに広げる */
+  @media (orientation: landscape) and (min-height: 601px) {
+    body.in-game #game { gap: 12px; padding: 8px 12px; }
+    body.in-game #bar { padding: 6px 12px; gap: 8px; } body.in-game #bar button { padding: 10px 12px; font-size: 15px; }
+    body.in-game #connLine { padding-bottom: 8px; }
+    body.in-game #lastEvent { font-size: 16px; margin: 6px 12px; }
+    body.in-game .player .who, body.in-game .player .last { font-size: 17px; }
+    body.in-game #entry .num { min-height: 56px; font-size: 38px; }
+    body.in-game #entry button { min-width: 80px; font-size: 20px; }
+    body.in-game #quick { gap: 8px; padding-top: 10px; } body.in-game #quick button { min-height: 64px; }
+    body.in-game #quick .amt { font-size: 20px; } body.in-game #quick .memo { font-size: 13px; }
+    body.in-game #pad { flex: 1 1 0; min-height: 0; grid-auto-rows: 1fr; gap: 10px; padding: 10px 12px; }
+    body.in-game #pad button { font-size: 32px; } body.in-game #pad .small { font-size: 24px; }
+    body.in-game #pad .minus, body.in-game #pad .plus { font-size: 80px; }
+    body.in-game #tools { gap: 8px; } body.in-game #tools button { min-height: 56px; font-size: 18px; }
   }
 
   /* ---- 記録・窓 ---- */
@@ -216,7 +248,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.8</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v2.9</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -256,15 +288,15 @@
   <div id="connLine"><span class="dot" id="dot"></span><span id="connText">—</span><button id="btnLine" class="line">LINE<span class="lineTxt">で送る</span></button></div>
 
   <div class="player op" id="opBox" data-side="op">
-    <div class="who"><span><span id="opName">相手</span> <b class="wins" id="opWins"></b></span><span>押して選ぶ</span></div>
+    <div class="who"><span><b class="turn" id="opTurn">先攻</b><span id="opName">相手</span> <b class="wins" id="opWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="opLife">8000</div>
     <div class="last" id="opLast"></div>
   </div>
 
-  <div id="lastEvent"></div>
+  <div id="midRow"><div id="lastEvent"></div><button id="btnFirst" aria-label="先攻と後攻を入れ替える">⇅ 先攻・後攻</button></div>
 
   <div class="player me sel" id="meBox" data-side="me">
-    <div class="who"><span><span id="meName">自分</span> <b class="wins" id="meWins"></b></span><span>押して選ぶ</span></div>
+    <div class="who"><span><b class="turn" id="meTurn">後攻</b><span id="meName">自分</span> <b class="wins" id="meWins"></b></span><span>押して選ぶ</span></div>
     <div class="life" id="meLife">8000</div>
     <div class="last" id="meLast"></div>
   </div>
@@ -274,15 +306,17 @@
   <div id="entry">
     <span class="target me" id="targetTag">自分</span>
     <div class="num" id="numText"></div>
+    <button data-k="back" aria-label="1字消す">⌫</button>
+    <button data-k="half">半分</button>
   </div>
 
   <div id="quick"></div>
 
   <div id="pad">
-    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="minus" data-k="minus" aria-label="ひく">−</button>
-    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="plus" data-k="plus" aria-label="たす">＋</button>
-    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="small" data-k="half">半分</button>
-    <button data-k="00">00</button><button data-k="0">0</button><button class="small" data-k="000">000</button><button data-k="back" aria-label="1字消す">⌫</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="minus tall" data-k="minus" aria-label="ひく">−</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="plus tall" data-k="plus" aria-label="たす">＋</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="00">00</button><button data-k="0">0</button><button class="small" data-k="000">000</button>
   </div>
 
   <div id="tools">
@@ -454,6 +488,7 @@
   }
 
   var $ = function (id) { return document.getElementById(id); };
+  function firstKey() { return state && state.first === "p2" ? "p2" : "p1"; }   // 先攻の人。決めるまでは p1
   function otherKey(k) { return k === "p1" ? "p2" : "p1"; }
   function sideToKey(side) { return side === "me" ? myKey : otherKey(myKey); }
   function nameOf(k) {
@@ -561,7 +596,7 @@
         if (!isFinite(s) || s <= 0 || s > 999999) s = 8000;
         var old = state;
         state = newState(s); state.names = old.names; state.log = old.log;
-        state.results = old.results; state.removed = old.removed; state.members = old.members;
+        state.results = old.results; state.removed = old.removed; state.members = old.members; state.first = old.first;
         state.event = "新しい対戦（はじめのライフ " + s + "、" + who + "が戻した）";
         addLog("――― " + state.event + " ―――");
         break;
@@ -587,6 +622,13 @@
         state.duelCall = { id: Date.now() + "-" + rand(100000), by: who };
         state.event = "デュエル開始！（" + who + "）";
         addLog("――― デュエル開始（" + who + "） ―――");
+        break;
+      }
+      case "first": {                                   // 先攻の人を決める（上に出る）
+        if (a.target !== "p1" && a.target !== "p2") return;
+        state.first = a.target;
+        state.event = "先攻：" + nameOf(a.target);
+        addLog(state.event + "（" + who + "が変えた）");
         break;
       }
       case "members": {
@@ -1029,6 +1071,10 @@
     var me = myKey, op = otherKey(myKey);
     $("meName").textContent = nameOf(me) + (role !== "solo" ? "（自分）" : "");
     $("opName").textContent = nameOf(op) + (role !== "solo" ? "（相手）" : "");
+    var meFirst = firstKey() === me, topBox = $(meFirst ? "meBox" : "opBox"), lowBox = $(meFirst ? "opBox" : "meBox"), mid = $("midRow");
+    if (mid.previousElementSibling !== topBox) { mid.parentNode.insertBefore(topBox, mid); mid.parentNode.insertBefore(lowBox, mid.nextSibling); }   // 上が先攻、下が後攻
+    $("meTurn").textContent = meFirst ? "先攻" : "後攻"; $("opTurn").textContent = meFirst ? "後攻" : "先攻";
+    $("meTurn").classList.toggle("first", meFirst); $("opTurn").classList.toggle("first", !meFirst);
     animateLife("meLife", me); animateLife("opLife", op);
     $("meLast").textContent = state.last[me] || "";
     $("opLast").textContent = state.last[op] || "";
@@ -1650,12 +1696,13 @@
     render();
   }
 
-  document.querySelectorAll("#pad button").forEach(function (b) {
+  document.querySelectorAll("#pad button, #entry button").forEach(function (b) {
     b.addEventListener("click", function () { onKey(b.dataset.k); });
   });
   $("meBox").addEventListener("click", function () { selected = "me"; render(); });
   $("opBox").addEventListener("click", function () { selected = "op"; render(); });
   $("btnUndo").addEventListener("click", function () { act({ type: "undo" }); });
+  $("btnFirst").addEventListener("click", function () { act({ type: "first", target: otherKey(firstKey()) }); });
   $("btnCoin").addEventListener("click", function () { act({ type: "coin" }); });
   $("btnDice").addEventListener("click", function () { act({ type: "dice" }); });
   $("btnLog").addEventListener("click", function () { renderLog(); renderScore(); $("logSheet").classList.remove("hidden"); });
