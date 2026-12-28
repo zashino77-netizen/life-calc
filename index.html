@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
-<title>ライフ電卓（2人でつなぐ）v3.1</title>
+<title>ライフ電卓（2人でつなぐ）v3.2</title>
 <style>
   :root {
     --bg: #14161c; --panel: #1e2129; --line: #2c303b; --text: #eef0f4; --sub: #9aa1b1;
@@ -121,7 +121,7 @@
   .pick .pa { font-size: 17px; font-weight: 700; color: #e3c7ff; } .pick .pn { font-size: 12px; color: var(--sub); }
   .actions button:disabled { opacity: .4; }
   .qrow input, .qrow select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: #14161c; color: var(--text); min-width: 0; }
-  #tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 12px 10px; }
+  #tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0 12px 10px; }
   @media (max-width: 460px) { #bar { gap: 5px; padding-left: 8px; padding-right: 8px; } #bar button { padding: 6px 7px; font-size: 12px; } #bar .code { letter-spacing: .05em; } #connLine .lineTxt { display: none; } }
   @media (max-width: 345px) { #bar { gap: 4px; padding-left: 6px; padding-right: 6px; } #bar button { padding: 5px 5px; font-size: 11px; } #bar .code { letter-spacing: 0; } }
   #bar .cutin { background: #4d3a12; border-color: #a07a2a; color: #ffe6a8; font-weight: 700; }
@@ -131,7 +131,7 @@
   #bar #btnRestart { color: #ffd88a; border-color: #5c4a22; }
   #connLine .line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 700; }
   .ver { font-size: 12px; color: var(--sub); }
-  #tools button { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 0; font-size: 15px; }
+  #tools button { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 0; font-size: clamp(13px, 3.7vw, 15px); }
 
   /* ---- 画面の大きさに合わせて詰める ---- */
   button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -262,6 +262,20 @@
     body.two.in-game .midRow { flex-direction: column; align-items: stretch; gap: 4px; }
     body.two.in-game .evt { flex: none; font-size: 14px; }
   }
+
+  /* ---- エグゾードフレイム ---- */
+  body #tools #btnFlame, body.in-game #tools #btnFlame { font-size: clamp(10px, 2.9vw, 14px); line-height: 1.15; font-weight: 700; background: #4a1c10; border-color: #c4582a; color: #ffd9a0; }
+  #flame { position: fixed; inset: 0; z-index: 45; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #flame.hidden { display: none; }
+  #flame video { width: 100%; height: 100%; object-fit: contain; }
+  #flame .tapNote { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #ffffffb0; font-size: 13px; }
+  #flame .fx { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 60%, #fff3b0 0, #ffb02e 18%, #d9480f 45%, #3a0a00 80%); }
+  #flame.text .fx { display: flex; animation: flamePulse .35s ease-in-out infinite alternate; }
+  #flame.text video { display: none; }
+  #flame .fx b { font-size: clamp(30px, 9vw, 84px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 #5a1200, 0 0 24px #ff6a00; white-space: nowrap; animation: flameIn .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes flamePulse { from { filter: brightness(.85); } to { filter: brightness(1.2); } }
+  @keyframes flameIn { from { transform: scale(3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #flame.text .fx, #flame .fx b { animation: none; } }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -275,7 +289,7 @@
 
 <!-- ====== はじめの画面 ====== -->
 <section id="start">
-  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v3.1</span></h1>
+  <h1>ライフ電卓（2人でつなぐ） <span class="ver">v3.2</span></h1>
   <p>本物のカードで対戦するときに使います。2人のスマホに同じライフが出て、どちらかが変えると、もう片方もすぐ変わります。LINE の電話をしながら使えます。</p>
 
   <button id="btnResume" class="big resume hidden"></button>
@@ -368,6 +382,7 @@
     <button id="btnCoin">コイン</button>
     <button id="btnDice">サイコロ</button>
     <button id="btnLog">記録</button>
+    <button id="btnFlame" aria-label="エグゾードフレイム">エグゾード<br>フレイム</button>
   </div>
   </div>
 </section>
@@ -421,6 +436,11 @@
       <div id="soundEdit"></div>
       <input type="file" id="soundFile" accept="audio/*" class="hidden">
     </div>
+    <div class="field" style="margin-top:10px">
+      <label>エグゾードフレイムの動画（スマホの中の動画を選ぶ。60MBまで。選んだ動画はこのスマホの中だけに残り、ネットには送りません）</label>
+      <div class="row"><span id="flameName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">まだ選んでいません</span><button id="btnFlamePick" class="big" style="flex:none;padding:10px 16px;font-size:15px">動画を選ぶ</button><button id="btnFlameDel" class="big hidden" style="flex:none;padding:10px 16px;font-size:15px">外す</button></div>
+      <input type="file" id="flameFile" accept="video/*" class="hidden">
+    </div>
     <div class="field" style="margin-top:12px">
       <label>よく使うボタン（名前・種類・数）。名前は記録にも残ります</label>
       <div id="quickEdit"></div>
@@ -465,6 +485,7 @@
   </div>
 </div>
 
+<div id="flame" class="hidden"><video id="flameVideo" playsinline></video><div class="fx"><b>エグゾードフレイム</b></div><div class="tapNote">画面を押すと閉じます</div></div>
 <div id="cutin" class="hidden" aria-live="polite"><div class="band"><span class="who" id="cutinWho"></span><span class="say" id="cutinSay">の ターン！</span></div></div>
 
 <div id="lockSheet" class="hidden">
@@ -522,7 +543,7 @@
   var selected = "me";
   var typed = "";
   var shownLife = { p1: null, p2: null };
-  var shownDuelId, shownCutinId;         // undefined＝まだ描いていない
+  var shownDuelId, shownCutinId, shownFlameId;         // undefined＝まだ描いていない
   var gotState = false;                  // guest：いまのつながりで、host から状態を1回でも受け取ったか
 
   function newState(start) {
@@ -542,7 +563,7 @@
     var a = state; state = stash; stash = a; state.members = a.members.slice();
     var b = shownLife; shownLife = stashLife; stashLife = b;
     cur = t; primeRoll();
-    shownDuelId = state.duelCall ? state.duelCall.id : null; shownCutinId = state.cutin ? state.cutin.id : null;
+    shownDuelId = state.duelCall ? state.duelCall.id : null; shownCutinId = state.cutin ? state.cutin.id : null; shownFlameId = state.flame ? state.flame.id : null;
   }
   function firstOf(st) { return st && st.first === "p2" ? "p2" : "p1"; }
   function firstKey() { return firstOf(state); }   // 先攻の人。決めるまでは p1
@@ -676,6 +697,11 @@
         addLog("★ カットイン（" + who + "）");
         break;
       }
+      case "flame": {                                   // エグゾードフレイム：2人の画面で、それぞれの中の動画を流す
+        state.flame = { id: Date.now() + "-" + rand(100000), by: who };
+        addLog("★ エグゾードフレイム（" + who + "）");
+        break;
+      }
       case "duel": {                                    // デュエル開始：2人のスマホで声を鳴らす
         state.duelCall = { id: Date.now() + "-" + rand(100000), by: who };
         state.event = "デュエル開始！（" + who + "）";
@@ -736,6 +762,7 @@
     st.members = cleanMembers(st.members);
     if (!st.duelCall || typeof st.duelCall.id !== "string") st.duelCall = null;
     if (!st.cutin || typeof st.cutin.id !== "string" || typeof st.cutin.by !== "string") st.cutin = null;
+    if (!st.flame || typeof st.flame.id !== "string") st.flame = null;
     return st;
   }
   var lastMembersJson = null;
@@ -1160,6 +1187,8 @@
     if (dc !== shownDuelId) { if (shownDuelId !== undefined && dc) sound("duel"); shownDuelId = dc; }
     var ci = state.cutin ? state.cutin.id : null;
     if (ci !== shownCutinId) { if (shownCutinId !== undefined && ci) playCutin(state.cutin.by); shownCutinId = ci; }
+    var fi = state.flame ? state.flame.id : null;
+    if (fi !== shownFlameId) { if (shownFlameId !== undefined && fi) playFlame(); shownFlameId = fi; }
     $("restartLife").textContent = state.start;
     renderLog();
   }
@@ -1535,7 +1564,7 @@
       if (m.kind === "state" && m.state && validState(m.state)) {
         var first = !gotState; gotState = true;
         state = m.state;
-        if (first) { primeRoll(); shownDuelId = undefined; shownCutinId = undefined; shownLife = { p1: null, p2: null }; }   // つないだ直後の写しでは音を鳴らさない
+        if (first) { primeRoll(); shownDuelId = undefined; shownCutinId = undefined; shownFlameId = undefined; shownLife = { p1: null, p2: null }; }   // つないだ直後の写しでは音を鳴らさない
         render();
       } else if (m.kind === "full") {
         // 前のつながりが切れたと分かるまで（10秒ほど）は入れない。止めずに試し続ける
@@ -1744,7 +1773,7 @@
     peer = null; conn = null; role = null; state = null; typed = ""; selected = "me";
     try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null;
     rollQueue = []; endRoll(); shownRollId = null;
-    shownLife = { p1: null, p2: null }; shownDuelId = undefined; shownCutinId = undefined; retryCount = 0;
+    shownLife = { p1: null, p2: null }; shownDuelId = undefined; shownCutinId = undefined; shownFlameId = undefined; retryCount = 0;
     clearSave();
     two = false; cur = 0; stash = null; drawMode();
     $("game").classList.add("hidden"); $("start").classList.remove("hidden");
@@ -1858,6 +1887,106 @@
     });
   });
   $("btnDuel").addEventListener("click", function () { act({ type: "duel" }); });
+  // ---------- エグゾードフレイム：動画はこのスマホの中（IndexedDB）だけに置く ----------
+  var FLAME_DB = "lifecalc1103_video", FLAME_MAX = 60 * 1024 * 1024;
+  var flame = null, flameUrl = "", flameTimer = null;    // flame＝{ buf, type, name, crop }
+  function flameDb(mode, fn, done) {
+    var rq; try { rq = indexedDB.open(FLAME_DB, 1); } catch (e) { return done(false); }
+    rq.onupgradeneeded = function () { rq.result.createObjectStore("v"); };
+    rq.onerror = function () { done(false); };
+    rq.onsuccess = function () {
+      var db = rq.result, q, tx;
+      try { tx = db.transaction("v", mode); q = fn(tx.objectStore("v")); } catch (e) { db.close(); return done(false); }
+      tx.oncomplete = function () { db.close(); done(true, q.result); };
+      tx.onabort = tx.onerror = function () { db.close(); done(false); };
+    };
+  }
+  function setFlame(f) {
+    if (flameUrl) URL.revokeObjectURL(flameUrl);
+    flame = f || null; flameUrl = f ? URL.createObjectURL(new Blob([f.buf], { type: f.type })) : "";
+    $("flameName").textContent = f ? f.name : "まだ選んでいません";
+    $("btnFlamePick").textContent = f ? "変える" : "動画を選ぶ"; $("btnFlameDel").classList.toggle("hidden", !f);
+  }
+  function findBars(url, cb) {                      // 上下左右の黒い帯を探す。cb(null)＝読めない動画
+    var v = document.createElement("video"), c = document.createElement("canvas"), at = [0.15, 0.4, 0.65, 0.9], i = 0, over = false;
+    var box = { t: 1, b: 0, l: 1, r: 0 }, W = 90, H, g;
+    function end(x) { if (over) return; over = true; clearTimeout(to); v.removeAttribute("src"); v.load(); cb(x); }
+    var to = setTimeout(function () { end(null); }, 15000);
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.onerror = function () { end(null); };
+    v.onloadeddata = function () {
+      if (!v.videoWidth) return end(null);
+      H = Math.max(1, Math.round(W * v.videoHeight / v.videoWidth)); c.width = W; c.height = H; g = c.getContext("2d", { willReadFrequently: true });
+      v.onloadeddata = null; v.currentTime = v.duration * at[0];
+    };
+    v.onseeked = function () {
+      g.drawImage(v, 0, 0, W, H);
+      var d = g.getImageData(0, 0, W, H).data, row = new Array(H).fill(0), col = new Array(W).fill(0), x, y, k;
+      for (y = 0; y < H; y++) for (x = 0; x < W; x++) { k = (y * W + x) * 4; if (d[k] + d[k + 1] + d[k + 2] > 75) { row[y]++; col[x]++; } }
+      for (y = 0; y < H; y++) if (row[y] > W * 0.1) { box.t = Math.min(box.t, y / H); box.b = Math.max(box.b, (y + 1) / H); }
+      for (x = 0; x < W; x++) if (col[x] > H * 0.03) { box.l = Math.min(box.l, x / W); box.r = Math.max(box.r, (x + 1) / W); }
+      if (++i < at.length) { v.currentTime = v.duration * at[i]; return; }
+      var ok = box.b - box.t > 0.15 && box.r - box.l > 0.15 && (box.b - box.t < 0.9 || box.r - box.l < 0.9);
+      end({ crop: ok ? box : null, w: v.videoWidth, h: v.videoHeight });
+    };
+    v.src = url;
+  }
+  function layFlame() {                             // 黒い帯を切り落として、中の絵を画面いっぱいに出す
+    var v = $("flameVideo"), b = flame && flame.crop;
+    if (!b) { v.style.cssText = ""; return; }
+    var cw = flame.w * (b.r - b.l), ch = flame.h * (b.b - b.t), k = Math.min(innerWidth / cw, innerHeight / ch);
+    v.style.cssText = "position:absolute;max-width:none;width:" + flame.w * k + "px;height:" + flame.h * k + "px;left:" + (innerWidth / 2 - flame.w * k * (b.l + b.r) / 2) + "px;top:" + (innerHeight / 2 - flame.h * k * (b.t + b.b) / 2) + "px;"
+      + "clip-path:inset(" + b.t * 100 + "% " + (1 - b.r) * 100 + "% " + (1 - b.b) * 100 + "% " + b.l * 100 + "%)";
+  }
+  function closeFlame() {
+    clearTimeout(flameTimer); var v = $("flameVideo");
+    v.pause(); v.removeAttribute("src"); v.load();
+    $("flame").classList.add("hidden");
+  }
+  function flameText() {                            // 動画がないスマホでは、文字と炎だけ出す
+    $("flame").classList.add("text"); sound("cutin");
+    clearTimeout(flameTimer); flameTimer = setTimeout(closeFlame, 2600);
+  }
+  function playFlame() {
+    closeFlame();
+    var el = $("flame"), v = $("flameVideo");
+    el.classList.remove("hidden", "text");
+    if (!flame) { flameText(); return; }
+    layFlame(); v.muted = !soundOn(); v.src = flameUrl;
+    v.play().catch(function (e) {                   // 音つきで流せないときは、音なしで流す
+      if (el.classList.contains("hidden") || e.name === "AbortError") return;
+      v.muted = true; v.play().catch(function (e2) { if (e2.name !== "AbortError" && !el.classList.contains("hidden")) flameText(); });
+    });
+  }
+  $("flameVideo").addEventListener("ended", closeFlame);
+  $("flame").addEventListener("click", closeFlame);
+  window.addEventListener("resize", layFlame);
+  $("btnFlame").addEventListener("click", function () {
+    act({ type: "flame" });
+    if (!flame) toast("メニューの「エグゾードフレイムの動画」で、流す動画を選べます", 5000);
+  });
+  $("btnFlamePick").addEventListener("click", function () { $("flameFile").click(); });
+  $("btnFlameDel").addEventListener("click", function () { flameDb("readwrite", function (o) { return o.delete("flame"); }, function () { setFlame(null); }); });
+  $("flameFile").addEventListener("change", function () {
+    var f = this.files[0]; this.value = ""; if (!f) return;
+    if (f.size > FLAME_MAX) { toast("動画が大きすぎます（60MBまで）"); return; }
+    $("flameName").textContent = "読み込んでいます…";
+    var fail = function (m) { setFlame(flame); toast(m, 5000); };
+    var u = URL.createObjectURL(f);
+    findBars(u, function (info) {
+      URL.revokeObjectURL(u);
+      if (!info) { fail("この動画は、このスマホでは流せませんでした"); return; }
+      f.arrayBuffer().then(function (buf) {
+        var rec = { buf: buf, type: f.type || "video/mp4", name: f.name, crop: info.crop, w: info.w, h: info.h };
+        flameDb("readwrite", function (o) { return o.put(rec, "flame"); }, function (ok) {
+          setFlame(rec);
+          toast(ok ? "動画を入れました" : "動画は使えますが、保存できませんでした（閉じると消えます）", 4000);
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+        });
+      }, function () { fail("動画を読み込めませんでした"); });
+    });
+  });
+  flameDb("readonly", function (o) { return o.get("flame"); }, function (ok, f) { if (ok && f && f.buf && !flame) setFlame(f); });
   $("btnCutin").addEventListener("click", function () { act({ type: "cutin" }); });
   var cutinTimer = null;
   function playCutin(by) {
